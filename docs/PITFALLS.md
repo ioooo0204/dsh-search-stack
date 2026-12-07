@@ -318,7 +318,7 @@ YAML 解析器把注释行当成了序列的延续，导致下一行缩进判断
 
 ### 根因
 
-playwright 第 61628 行：
+playwright 第 61637 行：
 
 ```js
 const statusCode = finalResponse !== null && !(...) ? finalResponse.status() : 200;
@@ -594,6 +594,153 @@ $ pnpm patch:search:check
 ### 教训
 
 **`postinstall` 覆盖的路径比想象中广。** add / remove / update / install 都触发。
+
+---
+
+## 坑 16：`${credential:REF}` 只开 `expandTemplates` 不够，还要 `inject: [credentials]`
+
+### 现象
+
+把 MCP 的明文 token 换成模板后，重启，GitHub MCP 整条消失，工具列表里没有 `mcp__github__*` 任何一项。日志只有一行：
+
+```
+github-mcp-bridge (@deepseek-ai/dsh-mcp-client): Error: MCP credential templates require a credentials provider
+    at new McpTemplateBinding (.../dsh-mcp-client/lib/index.js:318:71)
+```
+
+### 根因
+
+`mcp-client` 插件默认只声明了 `const inject = ["tools"]`（`lib/index.js:1401`），没声明 `credentials`。
+
+模板解析时它调 `ctx.get("credentials")`，而 cordis 的 `ctx.get` 在默认 `strict = true` 下**只返回「提供者 fiber 当前 active」的服务**（`cordis/lib/index.js:1347-1356`）。没有 `inject` 声明时，`credentials` 服务对该 fiber 不可见，于是 `refs.size > 0 && ctx.get("credentials") === void 0` 成立，构造函数直接抛错。
+
+注意这是**构造期同步抛错**，`failOnStartupError` 管不到——那条只处理连接阶段的失败。整条 MCP 不加载，连"重连中"都不会出现。
+
+### 修法
+
+条目上补 `inject`：
+
+```yaml
+- id: github-mcp-bridge
+  name: "@deepseek-ai/dsh-mcp-client"
+  disabled: false
+  inject:
+    - credentials
+  config:
+    expandTemplates: true
+    env:
+      GITHUB_PERSONAL_ACCESS_TOKEN: '${credential:GITHUB_PERSONAL_ACCESS_TOKEN}'
+```
+
+### 验证
+
+重启后日志出现 `GitHub MCP Server running on stdio`，工具列表里有 26 个 `mcp__github__*`。
+
+### 教训
+
+**`ctx.get()` 不等于 `ctx.get(name, false)`。** 服务存在不代表当前 fiber 能拿到——`inject` 是可见性声明，不是可选的元数据。
+
+---
+
+## 坑 17：HTTP 传输写 `transport: http` 会整条静默不加载
+
+### 现象
+
+context7 MCP 一直没工作，但没有任何"连接失败"的提示。实际日志：
+
+```
+context7-mcp-bridge (@deepseek-ai/dsh-mcp-client): ValidationError: invalid config:
+  - expected { transport?: "stdio", ... } | { transport?: "streamable-http", ... }
+    but got {"serverName":"context7","transport":"http","url":"https://mcp.context7.com/mcp", ...}
+```
+
+### 根因
+
+`Config` 是 `z.union([stdio, streamable-http])`，HTTP 那支写死了 `transport: z.const("streamable-http")`（`lib/index.js:1449`）。
+
+`"http"` 不在枚举里，两个 union 分支都匹配不上，整个 config 校验失败。这是**加载期**的 schema 错误，不是连接错误，所以没有超时、没有重试、没有任何网络日志——插件根本没被激活。
+
+### 修法
+
+```yaml
+transport: streamable-http
+url: https://mcp.context7.com/mcp
+```
+
+### 验证
+
+改完重启，工具列表里出现 `mcp__context7__resolve-library-id` 和 `mcp__context7__query-docs`。
+
+### 教训
+
+**"没报错"不等于"在运行"。** MCP 条目的加载失败只打一行 `dsh: warning: N entries did not activate`，很容易被后续日志淹没。启动后先数一遍工具前缀，比读日志可靠。
+
+---
+
+## 坑 18：Firecrawl 兜底写死了匿名请求，凭据中心里的 key 它读不到
+
+### 现象
+
+Firecrawl 匿名档被限流后，所有走兜底的抓取都失败：
+
+```
+HTTP 429
+{"success":false,"error":"You've hit Firecrawl's keyless free tier rate limit...","reason":"credits","retry_after_seconds":75742}
+```
+
+把 `FIRECRAWL_API_KEY` 加进 `~/.dsh/.credentials.yaml` 的 `refs` 段，重启，**仍然 429**。
+
+### 根因
+
+两条完全独立的代码路径，只有一条查凭据：
+
+- **union-search 的 firecrawl 搜索引擎**（`lib/index.js:10558` / `11227`）走 `resolveApiKey("FIRECRAWL_API_KEY", "firecrawlApiKey")`，最后回退到 `process.env`。加 key 就生效。
+- **web_fetch 的 Firecrawl 兜底**（补丁 2 插入的 `firecrawlFallbackFetch`，`dsh-web-fetch-playwright/lib/index.js:61391`）请求头里只有 `content-type` 和 `accept`，**没有任何鉴权字段**。而且 `dsh-web-fetch-playwright` 的 `Config` schema（`lib/index.js:52-62`）里根本没有 key 字段，它的 `inject` 也只有 `["web"]`，拿不到 credentials 服务。
+
+所以往凭据中心加 key，对兜底一点用都没有。
+
+### 修法
+
+给补丁里的请求头加上条件展开，从 `process.env` 取：
+
+```js
+headers: {
+    "content-type": "application/json",
+    accept: "application/json",
+    ...process.env.FIRECRAWL_API_KEY ? { authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}` } : {}
+},
+```
+
+注意这个写法的优先级是 `...(cond ? a : b)`。三种情况实测：
+
+```
+完全未设 : {"content-type":"application/json"}
+空字符串 : {"content-type":"application/json"}
+正常值   : {...,"authorization":"Bearer fc-real"}
+```
+
+没 key 时行为和以前完全一致，不会因为缺 key 报错。
+
+key 放 `~/.dsh/.env`（不是 `.credentials.yaml`），因为 `loadLayeredEnv` 会把它物化进 `process.env`，两条路都能读到。
+
+### 验证
+
+```
+[匿名]   HTTP 429   keyless free tier rate limit
+[带 key] HTTP 200   {"success":true,"data":{"web":[...]}}
+```
+
+再确认 key 只可能来自 `.env`：
+
+```
+cordis.patch.yml 里有 firecrawlApiKey : False
+cordis.patch.yml 里有 FIRECRAWL       : False
+.credentials.yaml 里有 FIRECRAWL      : False
+```
+
+### 教训
+
+**同一个第三方服务，插件里可能有两条互不相干的调用路径。** 配好一条不代表另一条生效。加 key 之前先 `grep` 一遍这个服务名在哪些文件出现，逐个确认鉴权字段。
 
 ---
 

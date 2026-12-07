@@ -3,7 +3,7 @@
 > 这份文档的目的：**任何人（或任何 AI）从零读完，就能接手维护和升级这套配置。**
 >
 > 最后更新：2026-12-07
-> 目标环境：Windows 11 / DSH 0.2.2-rc.5 / Node 24.22.1 / pnpm 12.16.1
+> 目标环境：Windows 10 22H2 (10.0.19045) / DSH 0.2.2-rc.5 / Node 24.22.1 / pnpm 12.16.1
 > 核心约束：**零成本**（不花钱）
 
 ---
@@ -38,7 +38,7 @@ DSH 默认搜索依赖 `DEEPSEEK_API_KEY`（DeepSeek 官方搜索 API，按次�
 
 ### 解决思路
 
-1. **换掉付费引擎** → 用 51 个免 key 的免费引擎
+1. **换掉付费引擎** → 用 35 个免 key 的免费引擎
 2. **扩大索引面** → 多引擎并发 + 按相关度融合
 3. **补上反爬能力** → playwright + Firecrawl 双链
 4. **补齐垂直领域** → 学术 / 代码 / 官方文档 / 新闻 / 百科 / 视频
@@ -66,8 +66,8 @@ DSH 默认搜索依赖 `DEEPSEEK_API_KEY`（DeepSeek 官方搜索 API，按次�
 │ search        │   │ -playwright   │   │ github MCP    │
 │ 0.41.2        │   │ 0.2.23        │   │ arxiv MCP     │
 │               │   │               │   │               │
-│ 68 引擎        │   │ Readability   │   │ 官方文档       │
-│ 51 免 key      │   │ Cloudflare    │   │ 代码搜索       │
+│ 69 引擎        │   │ Readability   │   │ 官方文档       │
+│ 35 免 key      │   │ Cloudflare    │   │ 代码搜索       │
 │               │   │ PDF 原生      │   │ 学术论文       │
 │               │   │ Firecrawl 兜底│   │               │
 └───────────────┘   └───────────────┘   └───────────────┘
@@ -429,14 +429,12 @@ try {
      * 当作正常结果返回（不抛异常），内容往往是反爬提示而不是正文。
      * 这里按「状态码 >= 400」判定失败，交给 Firecrawl 匿名档重取。
      */
-    if (result?.statusCode >= 400) {
+    if (result?.statusCode >= 400 && !(deadline.signal ?? signal)?.aborted) {
         const md = await firecrawlFallbackFetch(url.toString(), deadline.signal ?? signal);
-        if (md && md.trim().length >= 200) return {
-            url: url.toString(),
-            statusCode: 200,
-            body: { kind: "text", content: md },
-            truncated: false
-        };
+        if (md && md.trim().length >= 200) return capResult(url.toString(), 200, {
+            kind: "text",
+            content: md
+        });
     }
     return result;
 } finally {
@@ -449,13 +447,12 @@ try {
 ```js
 } catch (error) {
     try {
+        if ((deadline.signal ?? signal)?.aborted) throw error;
         const md = await firecrawlFallbackFetch(url.toString(), deadline.signal ?? signal);
-        if (md && md.trim().length >= 200) return {
-            url: url.toString(),
-            statusCode: 200,
-            body: { kind: "text", content: md },
-            truncated: false
-        };
+        if (md && md.trim().length >= 200) return capResult(url.toString(), 200, {
+            kind: "text",
+            content: md
+        });
     } catch {}
     throw translateError(error, deadline);
 }
@@ -463,7 +460,7 @@ try {
 
 **为什么必须改（两个致命坑）：**
 
-**坑 A：403 不抛异常。** playwright 第 61628 行：
+**坑 A：403 不抛异常。** playwright 第 61637 行：
 ```js
 const statusCode = finalResponse.status();  // 403 被当作正常结果返回
 ```
@@ -473,7 +470,7 @@ const statusCode = finalResponse.status();  // 403 被当作正常结果返回
 ```
 Error: tool "web_fetch" returned invalid output: value is not lossless JSON
 ```
-必须用 `url.toString()`。这也是源码里其他地方的既有写法（第 61692、61708 行等）。
+必须用 `url.toString()`。这也是源码里其他地方的既有写法（第 61683、61699 行等）。
 
 **实测效果：**
 ```
@@ -512,7 +509,7 @@ Error: tool "web_fetch" returned invalid output: value is not lossless JSON
 }
 ```
 
-`postinstall` / `postupdate` 会在 `pnpm install` / `pnpm update` 后自动执行。
+`postinstall` 在 `pnpm install` / `pnpm update` 后自动执行。`postupdate` 不是 pnpm 的生命周期，永远不会触发——它只是占位，真正干活的是 `postinstall`。
 
 **已验证**：把两个文件还原成插件原始状态 → 跑 `pnpm install` → 补丁自动恢复，日志：
 ```
@@ -695,7 +692,7 @@ YAMLException: expected hexadecimal character (2288:18)
 
 **现象**：`web_fetch` 知乎仍然 403。
 
-**根因**：playwright 收到 403 不抛异常，第 61628 行 `statusCode = finalResponse.status()` 把它当正常结果返回。
+**根因**：playwright 收到 403 不抛异常，第 61637 行 `const statusCode = finalResponse.status()` 把它当正常结果返回。
 
 **修法**：在 `retrieve()` 返回后按 `statusCode >= 400` 拦截。
 
@@ -775,7 +772,7 @@ pnpm update dsh-union-search
 pnpm update dsh-web-fetch-playwright
 ```
 
-`postupdate` 会自动重打补丁。
+`pnpm update` 结束时会跑根包的 `postinstall`，补丁自动重打（pnpm 没有 `postupdate` 这个生命周期，那一行是无效的，留着无害）。
 
 **升级后必做**：跑一次 `pnpm patch:search:check`。
 
@@ -886,7 +883,7 @@ Invoke-WebRequest -Uri "https://mcp.context7.com/mcp" -Method Post -Headers @{"C
 ### 13.1 前置
 
 ```
-Windows 11
+Windows 10 22H2
 Node.js 24.x（本机 D:\Nodejs\node.exe）
 pnpm 12.x
 DSH 0.2.x（本机 0.2.2-rc.5）
@@ -990,18 +987,19 @@ advance_fetch url="https://example.com"
 
 ## 附录 A：引擎完整清单
 
-`dsh-union-search 0.41.2` 共 68 个引擎。按计费分类：
+`dsh-union-search 0.41.2` 共 69 个引擎（`ALL_ENGINES` 60 个字面量 + `BROWSER_TIER_ENGINES` 9 个展开，去重后 69）。按计费分类：
 
-**免费免 key（35 个）**
+**免费免 key（35 个，即 `ENGINE_TAGS` 里 `billing: "free"` 的引擎）**
 ```
-bing  ddg  ddg-lite  searxng  anysearch  so360  degoog  mwmbl  agy
+bing  ddg  ddg-lite  searxng  anysearch  so360
+so360-baike  so360-image  so360-news  degoog  mwmbl  agy
 wechat  toutiao  yahoo  yahoojp  seznam  naver  daum
-360news  googlenews  360baike  wikipedia  360image
-bilibili  sogou-video  stackoverflow  csdn
-baidu_browser  sogou_browser  yandex_browser  mojeek_browser
-ecosia_browser  brave_browser  google_browser  google_hk_browser
+googlenews  wikipedia  bilibili  sogou-video  stackoverflow  csdn
+baidu_browser  so360_browser  sogou_browser  yandex_browser
+mojeek_browser  ecosia_browser  brave_browser  google_browser  google_hk_browser
 so_51cto(blocked)
 ```
+注意 `FREE_ENGINES`（路由用的 32 项数组）比这个少 3 个：`so360-baike` / `so360-image` / `so360-news` 属于垂直槽，不在免费路由池里。
 
 **送额度 freemium（17 个）**
 ```
@@ -1030,7 +1028,7 @@ openai  gemini  claude  grok
 
 | # | 维度 | 状态 | 说明 |
 |---|---|---|---|
-| 1 | 索引广度 | ✅ | 68 引擎，51 免 key |
+| 1 | 索引广度 | ✅ | 69 引擎，35 免 key |
 | 2 | 相关度排序 | ✅ | score + 名次归一化融合 |
 | 3 | 反爬穿透 | ✅ | Firecrawl 匿名档 |
 | 4 | 内容类型 | ✅ | 静态/SPA/PDF/代码/文档 |
@@ -1064,24 +1062,24 @@ openai  gemini  claude  grok
 
 ## 附录 C：关键源码位置索引
 
-**`dsh-union-search/lib/index.js`（46495 字节）**
+**`dsh-union-search/lib/index.js`（补丁后 465024 字节；原始包 464951）**
 
 | 行号 | 内容 |
 |---|---|
 | 7191 | `DEFAULT_FALLBACK_ORDER` |
 | 7267 | `enabledEngines()` |
 | 7271 | `routeEngines()` ← 补丁 1 位置 |
-| 7311 | `Config` schema |
-| 11013 | `registerFetchProvider()` |
-| 11069 | fetch takeover pin 逻辑 |
-| 11777 | `platform_search` |
-| 11891 | `video_search` |
-| 11993 | `advanced_search` |
-| 12109 | `multi_search` |
-| 12190 | `advance_fetch` |
+| 7309 | `Config` schema |
+| 11019 | `registerFetchProvider()` |
+| 11074 | fetch takeover pin 逻辑（`const previousFetch = getWebConfigId`） |
+| 11782 | `platform_search` |
+| 11896 | `video_search` |
+| 11998 | `advanced_search` |
+| 12114 | `multi_search` |
+| 12195 | `advance_fetch` |
 | 12290 | `search_fetch_tool_manual` |
 
-**`dsh-web-fetch-playwright/lib/index.js`（790073 字节）**
+**`dsh-web-fetch-playwright/lib/index.js`（补丁后 792282 字节；原始包 790073）**
 
 | 行号 | 内容 |
 |---|---|
@@ -1089,11 +1087,12 @@ openai  gemini  claude  grok
 | 61346 | `validateFetchUrl()` ← 返回 URL 对象 |
 | 61367 | `translateError()` |
 | 61391 | `firecrawlFallbackFetch()` ← 补丁 2 第 1 段 |
-| 61420 | `async fetch()` ← 补丁 2 第 2、3 段 |
-| 61583 | `async retrieve()` |
-| 61628 | `statusCode = finalResponse.status()` ← 403 不抛异常的原因 |
-| 61899 | `flagPartial()` |
-| 62304 | `capResult()` |
+| 61423 | `var PlaywrightFetchProvider = class` |
+| 61461 | `async fetch()` ← 补丁 2 第 2、3 段 |
+| 61592 | `async retrieve()` |
+| 61637 | `const statusCode = finalResponse.status()` ← 403 不抛异常的原因 |
+| 61890 | `flagPartial()` |
+| 62295 | `capResult()` ← 兜底返回也走这里 |
 
 **DSH 宿主**
 
@@ -1107,13 +1106,47 @@ openai  gemini  claude  grok
 
 ## 附录 D：凭据清单
 
+全部凭据只存在 `~/.dsh/.credentials.yaml` 的 `refs:` 段里，配置文件不再出现明文。
+
 | 名称 | 位置 | 状态 | 用途 |
 |---|---|---|---|
-| `DEEPSEEK_API_KEY` | `~/.dsh/.credentials.yaml` | ❌ 余额 -0.04 | 未使用 |
-| `GITHUB_PERSONAL_ACCESS_TOKEN` | `.credentials.yaml` + `cordis.patch.yml` | ✅ 有效（用户 `YOUR_GITHUB_USERNAME`） | GitHub MCP |
-| `tinyfishApiKey` | `cordis.patch.yml` | ✅ | TinyFish 引擎 |
+| `DEEPSEEK_API_KEY` | `.credentials.yaml` → `refs` | ❌ 余额 -0.04 | 未使用 |
+| `GITHUB_PERSONAL_ACCESS_TOKEN` | `.credentials.yaml` → `refs` | ✅ 有效（用户 `YOUR_GITHUB_USERNAME`，scope `public_repo`） | GitHub MCP |
+| `TINYFISH_API_KEY` | `.credentials.yaml` → `refs` | ✅ 有效 | TinyFish 引擎 |
 
-**安全提醒**：GitHub token 在 `cordis.patch.yml` 里是明文，因为 MCP 的 `env` 字段不支持引用凭据中心。如果这个文件被分享，先撤销 token。
+引用方式：
+
+- **union-search**：`resolveApiKey()` 先查凭据中心（`credentials.resolve("TINYFISH_API_KEY")`），查不到才读插件配置，所以 `web-search-free` 的 `config` 里不需要写 `tinyfishApiKey`。
+- **MCP（github）**：`dsh-mcp-client` 支持 `${credential:REF}` 模板，但要两个条件同时满足，缺一个就整条 MCP 不加载：
+  1. config 里 `expandTemplates: true`——否则模板原样传给子进程；
+  2. 条目上 `inject: [credentials]`——插件的默认 `inject` 只有 `["tools"]`，不加这条 `ctx.get("credentials")` 返回 undefined，构造期直接抛 `MCP credential templates require a credentials provider`。
+
+  两条都已在 `github-mcp-bridge` 上配好。
+
+**注意**：`${credential:REF}` 只对 `command` / `args` / `env` / `cwd`（stdio）和 `url` / `headers`（streamable-http）生效，别处写模板不会被替换。另外 HTTP 传输的合法值是 `streamable-http`，写成 `http` 会让整条 config 校验失败（坑 17）。
+
+### 环境变量：`~/.dsh/.env`
+
+除凭据中心外，还有一层 `~/.dsh/.env`。它由 `dsh-app-boot` 的 `loadLayeredEnv`（`lib/index.js:4506-4531`）加载，值会被物化进 `process.env`，优先级：
+
+```
+继承环境 > ~/.dsh/.env > 当前工作目录/.env
+```
+
+`DSH_` / `XDG_` / `DYLD_` / `BASH_FUNC_` 前缀的名字会被拒绝（`isBootstrapOnly`，`lib/index.js:4456`），普通 API key 不受影响。
+
+当前里面只有一个：
+
+```bash
+FIRECRAWL_API_KEY=fc-...
+```
+
+它同时被两处读取：
+
+1. **union-search 的 firecrawl 搜索引擎** —— `resolveApiKey("FIRECRAWL_API_KEY", "firecrawlApiKey")` 的最后回退是 `process.env[envName]`
+2. **web_fetch 的 Firecrawl 兜底（补丁 2）** —— 补丁代码里直接读 `process.env.FIRECRAWL_API_KEY`，有值就带 `Authorization: Bearer`，没值退回匿名档
+
+免费档额度：1,000 credits/月，1 credit = 1 页 scrape，search 2 credits/10 条，10 次/分钟，2 并发。
 
 ---
 

@@ -13,7 +13,7 @@
 ## 当前状态一句话
 
 ```
-搜索: dsh-union-search 0.41.2（68 引擎，51 免 key）
+搜索: dsh-union-search 0.41.2（69 引擎，35 免 key）
 抓取: dsh-web-fetch-playwright 0.2.23（含 Firecrawl 兜底）
 垂直: context7 / github / arxiv 三个 MCP
 补丁: 两个，自动化恢复
@@ -131,7 +131,7 @@ playwright 抓取失败（4xx）时，自动走 Firecrawl 匿名档重取。
 
 ### 加一个搜索引擎
 
-`dsh-union-search` 已支持 68 个。要加新的：
+`dsh-union-search` 已支持 69 个。要加新的：
 
 1. 在 `lib/engines/` 加引擎实现
 2. 在 `lib/index.js` 的 `ALL_ENGINES` 注册

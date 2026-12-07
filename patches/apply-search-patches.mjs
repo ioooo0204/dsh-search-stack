@@ -101,7 +101,10 @@ async function firecrawlFallbackFetch(url, signal) {
 \t\t\t\tmethod: "POST",
 \t\t\t\theaders: {
 \t\t\t\t\t"content-type": "application/json",
-\t\t\t\t\taccept: "application/json"
+\t\t\t\t\taccept: "application/json",
+\t\t\t\t\t// 有 key 就带上，走付费档（1000 credits/月，10 次/分钟）；
+\t\t\t\t\t// 没有则退回匿名档，受共享 IP 限流（HTTP 429）。
+\t\t\t\t\t...process.env.FIRECRAWL_API_KEY ? { authorization: \`Bearer \${process.env.FIRECRAWL_API_KEY}\` } : {}
 \t\t\t\t},
 \t\t\t\tbody: JSON.stringify({
 \t\t\t\t\turl,
@@ -139,17 +142,12 @@ var PlaywrightFetchProvider = class {`,
 \t\t\t\t * 当作正常结果返回（不抛异常），内容往往是反爬提示而不是正文。
 \t\t\t\t * 这里按「状态码 >= 400」判定失败，交给 Firecrawl 匿名档重取。
 \t\t\t\t */
-\t\t\t\tif (result?.statusCode >= 400) {
+\t\t\t\tif (result?.statusCode >= 400 && !(deadline.signal ?? signal)?.aborted) {
 \t\t\t\t\tconst md = await firecrawlFallbackFetch(url.toString(), deadline.signal ?? signal);
-\t\t\t\t\tif (md && md.trim().length >= 200) return {
-\t\t\t\t\t\turl: url.toString(),
-\t\t\t\t\t\tstatusCode: 200,
-\t\t\t\t\t\tbody: {
-\t\t\t\t\t\t\tkind: "text",
-\t\t\t\t\t\t\tcontent: md
-\t\t\t\t\t\t},
-\t\t\t\t\t\ttruncated: false
-\t\t\t\t\t};
+\t\t\t\t\tif (md && md.trim().length >= 200) return capResult(url.toString(), 200, {
+\t\t\t\t\t\tkind: "text",
+\t\t\t\t\t\tcontent: md
+\t\t\t\t\t});
 \t\t\t\t}
 \t\t\t\treturn result;
 \t\t\t} finally {
@@ -157,7 +155,11 @@ var PlaywrightFetchProvider = class {`,
 \t\t\t}`,
       },
       {
-        marker: "await firecrawlFallbackFetch(url",
+        // marker 必须只匹配「第 3 段已经补进去」这一种形态。
+        // 旧写法 "await firecrawlFallbackFetch(url" 会被第 2 段插入的代码命中
+        // （那里也有 const md = await firecrawlFallbackFetch(url.toString(), ...)），
+        // 于是第 3 段缺失时也报「已在位」，自动恢复静默失效。
+        marker: "\t\t} catch (error) {\n\t\t\ttry {\n",
         find: `\t\t} catch (error) {
 \t\t\tthrow translateError(error, deadline);
 \t\t} finally {
@@ -167,16 +169,12 @@ var PlaywrightFetchProvider = class {`,
 \t}`,
         replace: `\t\t} catch (error) {
 \t\t\ttry {
+\t\t\t\tif ((deadline.signal ?? signal)?.aborted) throw error;
 \t\t\t\tconst md = await firecrawlFallbackFetch(url.toString(), deadline.signal ?? signal);
-\t\t\t\tif (md && md.trim().length >= 200) return {
-\t\t\t\t\turl: url.toString(),
-\t\t\t\t\tstatusCode: 200,
-\t\t\t\t\tbody: {
-\t\t\t\t\t\tkind: "text",
-\t\t\t\t\t\tcontent: md
-\t\t\t\t\t},
-\t\t\t\t\ttruncated: false
-\t\t\t\t};
+\t\t\t\tif (md && md.trim().length >= 200) return capResult(url.toString(), 200, {
+\t\t\t\t\tkind: "text",
+\t\t\t\t\tcontent: md
+\t\t\t\t});
 \t\t\t} catch {}
 \t\t\tthrow translateError(error, deadline);
 \t\t} finally {
@@ -369,7 +367,8 @@ for (const patch of PATCHES) {
 /* ─────────────────────────── 输出 ─────────────────────────── */
 
 const icon = { ok: "OK  ", applied: "PATCH", todo: "TODO", skip: "SKIP", fail: "FAIL", revert: "REV " };
-const failed = results.filter((r) => r.state === "fail");
+// --check 是门禁：缺补丁（todo）同样算失败，否则脚本永远返回 0，无法用来判断。
+const failed = results.filter((r) => r.state === "fail" || (CHECK_ONLY && r.state === "todo"));
 
 console.log("");
 console.log("═══ DSH 搜索/抓取栈补丁 ═══");
@@ -382,7 +381,10 @@ for (const r of results) {
 console.log("");
 
 if (failed.length > 0) {
-  console.log(`注意：${failed.length} 个补丁打不上。插件可能改了内部结构，需要人工核对锚点。`);
+  const broken = failed.filter((r) => r.state === "fail").length;
+  const pending = failed.length - broken;
+  if (broken > 0) console.log(`注意：${broken} 个补丁打不上。插件可能改了内部结构，需要人工核对锚点。`);
+  if (pending > 0) console.log(`注意：${pending} 个补丁还没打。运行 node ${import.meta.filename} 补上。`);
   console.log("补丁器位置：" + import.meta.filename);
   console.log("");
   process.exit(1);

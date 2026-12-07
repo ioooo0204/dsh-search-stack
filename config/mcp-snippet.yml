@@ -3,10 +3,17 @@
 # 这些是顶层 `- insert:` 条目，追加到 cordis.patch.yml 末尾。
 # 注意：`- insert:` 下每个序列项缩进 4 空格。
 #
-# 三个必须遵守的规则：
+# 五个必须遵守的规则：
 #   1. command 必须用绝对路径（npx 在 DSH 工作目录下会解析失败）
 #   2. Windows 路径用单引号（双引号里 \U 会被当 Unicode 转义）
 #   3. 每条写成独立的顶层 - insert:，不要塞进已有的 insert 块
+#   4. HTTP 传输的合法值是 streamable-http，不是 http。
+#      写 transport: http 会整条报 ValidationError 而完全不加载（不报"未知字段"，而是枚举不匹配）。
+#   5. 用 ${credential:REF} 的条目必须同时满足两个条件，缺一个就启动失败：
+#        a) config 里写 expandTemplates: true
+#        b) 条目上写 inject: [credentials]
+#      只写 a) 会报 "MCP credential templates require a credentials provider"，
+#      因为 mcp-client 的默认 inject 只有 ["tools"]，ctx.get("credentials") 拿不到服务。
 
 # ═══════════════════════════════════════════════════════════════
 # 1. Playwright MCP — 浏览器自动化
@@ -51,7 +58,7 @@
       disabled: false
       config:
         serverName: context7
-        transport: http
+        transport: streamable-http
         url: https://mcp.context7.com/mcp
         toolCallTimeoutMs: 60000
         failOnStartupError: false
@@ -72,11 +79,18 @@
 #
 # GitHub token 权限：public_repo 即可（只读公开仓库）
 # 获取：https://github.com/settings/tokens → Generate new token (classic)
+#
+# token 不要写在这里。存到凭据中心，用模板引用：
+#   1) 在 ~/.dsh/.credentials.yaml 的 refs: 段加一行
+#        GITHUB_PERSONAL_ACCESS_TOKEN: ghp_xxxx
+#   2) 本条目保持下面这样（expandTemplates: true 必须开，否则模板原样传给子进程）
 
 - insert:
     - id: github-mcp-bridge
       name: "@deepseek-ai/dsh-mcp-client"
       disabled: false
+      inject:
+        - credentials
       config:
         serverName: github
         transport: stdio
@@ -85,8 +99,9 @@
           [
             'C:\Users\YOUR_USERNAME\.dsh\profiles\desktop\node_modules\@modelcontextprotocol\server-github\dist\index.js'
           ]
+        expandTemplates: true
         env:
-          GITHUB_PERSONAL_ACCESS_TOKEN: ghp_YOUR_TOKEN_HERE
+          GITHUB_PERSONAL_ACCESS_TOKEN: '${credential:GITHUB_PERSONAL_ACCESS_TOKEN}'
         toolCallTimeoutMs: 60000
         failOnStartupError: false
         reconnect: { enabled: true, initialDelayMs: 1000, maxDelayMs: 30000, maxAttempts: 5 }

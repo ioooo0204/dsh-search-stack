@@ -122,7 +122,10 @@ async function firecrawlFallbackFetch(url, signal) {
 				method: "POST",
 				headers: {
 					"content-type": "application/json",
-					accept: "application/json"
+					accept: "application/json",
+					// 有 key 就带上，走付费档（1000 credits/月，10 次/分钟）；
+					// 没有则退回匿名档，受共享 IP 限流（HTTP 429）。
+					...process.env.FIRECRAWL_API_KEY ? { authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}` } : {}
 				},
 				body: JSON.stringify({
 					url,
@@ -168,17 +171,12 @@ try {
      * 当作正常结果返回（不抛异常），内容往往是反爬提示而不是正文。
      * 这里按「状态码 >= 400」判定失败，交给 Firecrawl 匿名档重取。
      */
-    if (result?.statusCode >= 400) {
+    if (result?.statusCode >= 400 && !(deadline.signal ?? signal)?.aborted) {
         const md = await firecrawlFallbackFetch(url.toString(), deadline.signal ?? signal);
-        if (md && md.trim().length >= 200) return {
-            url: url.toString(),
-            statusCode: 200,
-            body: {
-                kind: "text",
-                content: md
-            },
-            truncated: false
-        };
+        if (md && md.trim().length >= 200) return capResult(url.toString(), 200, {
+            kind: "text",
+            content: md
+        });
     }
     return result;
 } finally {
@@ -204,16 +202,12 @@ try {
 ```js
 } catch (error) {
     try {
+        if ((deadline.signal ?? signal)?.aborted) throw error;
         const md = await firecrawlFallbackFetch(url.toString(), deadline.signal ?? signal);
-        if (md && md.trim().length >= 200) return {
-            url: url.toString(),
-            statusCode: 200,
-            body: {
-                kind: "text",
-                content: md
-            },
-            truncated: false
-        };
+        if (md && md.trim().length >= 200) return capResult(url.toString(), 200, {
+            kind: "text",
+            content: md
+        });
     } catch {}
     throw translateError(error, deadline);
 } finally {
@@ -226,7 +220,7 @@ try {
 
 #### 坑 A：403 不抛异常
 
-playwright 第 61628 行：
+playwright 第 61637 行：
 
 ```js
 const statusCode = finalResponse !== null && !(...) ? finalResponse.status() : 200;
@@ -282,10 +276,13 @@ markdown 长度: 14560
 $pw = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-web-fetch-playwright\lib\index.js"
 Select-String -Path $pw -Pattern 'async function firecrawlFallbackFetch' -Quiet   # 第 1 段
 Select-String -Path $pw -Pattern 'statusCode >= 400' -Quiet                        # 第 2 段
-Select-String -Path $pw -Pattern 'await firecrawlFallbackFetch' -Quiet             # 第 3 段
+Select-String -Path $pw -Pattern 'catch \(error\) \{\s*try \{' -Quiet               # 第 3 段
 ```
 
 三个都返回 `True` 才对。
+
+> 第 3 段不要用 `await firecrawlFallbackFetch` 判断——第 2 段插入的代码里也有这一句，
+> 会误判成"已在位"。用 `catch (error) { try {` 这个只属于第 3 段的组合串。
 
 ---
 
@@ -359,7 +356,7 @@ index.js.bak-autopatch-20261207-210949-455
     steps: [
         { marker: "async function firecrawlFallbackFetch", find: "...", replace: "..." },
         { marker: "result?.statusCode >= 400", find: "...", replace: "..." },
-        { marker: "await firecrawlFallbackFetch(url", find: "...", replace: "..." },
+        { marker: "\t\t} catch (error) {\n\t\t\ttry {\n", find: "...", replace: "..." },
     ],
 }
 ```

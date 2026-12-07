@@ -28,8 +28,9 @@
 - id: web-search-free
   name: dsh-union-search
   config:
-    # TinyFish 的 key（可选，没有就删掉这行）
-    tinyfishApiKey: YOUR_TINYFISH_KEY
+    # TinyFish 的 key 放 ~/.dsh/.credentials.yaml 的 refs.TINYFISH_API_KEY，
+    # 插件的 resolveApiKey() 会先查凭据中心，所以这里不写明文。
+    # 没有 key 就不管，插件会自动跳过该引擎。
 
     # multi = 并发多引擎 + 融合去重
     # 其他选项：auto（智能路由）、单个引擎 id（如 bing）

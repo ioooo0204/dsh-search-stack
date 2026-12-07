@@ -15,7 +15,7 @@ pnpm update dsh-web-fetch-playwright
 pnpm update
 ```
 
-`postupdate` 会自动重打补丁。
+`pnpm update` 结束时会跑根包的 `postinstall`，补丁自动重打（pnpm 没有 `postupdate` 这个生命周期，那一行是无效的，留着无害）。
 
 ### 验证
 

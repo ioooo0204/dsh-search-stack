@@ -3,7 +3,7 @@
   "private": true,
   "_comment": [
     "DSH profile 的依赖清单。",
-    "scripts 里的 postinstall / postupdate 是补丁自动恢复的关键。",
+    "scripts 里的 postinstall 是补丁自动恢复的关键；postupdate 不是 pnpm 的生命周期，永远不会触发，留着只是占位。",
     "dsh.profile.bundles 的顺序有意义：dsh-web-fetch-playwright 必须在 dsh-union-search 之前。"
   ],
   "scripts": {
