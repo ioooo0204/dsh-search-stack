@@ -1,0 +1,49 @@
+{
+  "name": "dsh-profile-desktop",
+  "private": true,
+  "_comment": [
+    "DSH profile 的依赖清单。",
+    "scripts 里的 postinstall / postupdate 是补丁自动恢复的关键。",
+    "dsh.profile.bundles 的顺序有意义：dsh-web-fetch-playwright 必须在 dsh-union-search 之前。"
+  ],
+  "scripts": {
+    "postinstall": "node ../../patches/apply-search-patches.mjs",
+    "postupdate": "node ../../patches/apply-search-patches.mjs",
+    "patch:search": "node ../../patches/apply-search-patches.mjs",
+    "patch:search:check": "node ../../patches/apply-search-patches.mjs --check",
+    "patch:search:revert": "node ../../patches/apply-search-patches.mjs --revert"
+  },
+  "dependencies": {
+    "@michengai/dsh-skills-manager": "1.5.8",
+    "@restregular/dsh-pocket": "0.24.3",
+    "dsh-browser-cdp": "1.27.4",
+    "dsh-connect-workbuddy": "5.38.3",
+    "dsh-purge": "file:../../dsh-purge-local",
+    "dsh-sessions-manager": "3.8.2",
+    "dsh-union-search": "0.41.2",
+    "dsh-web-fetch-playwright": "0.2.23",
+    "dsh-windows-mcp": "0.2.19",
+    "dshmarket": "1.86.1"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/server-github": "2025.4.8"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "dshmarket",
+        "dsh-purge",
+        "dsh-windows-mcp",
+        "dsh-sessions-manager",
+        "@restregular/dsh-pocket",
+        "dsh-web-fetch-playwright",
+        "dsh-union-search",
+        "dsh-browser-cdp",
+        "dsh-connect-workbuddy",
+        "@michengai/dsh-skills-manager"
+      ]
+    }
+  }
+}

@@ -1,0 +1,74 @@
+# DSH 搜索与抓取栈 — 配置片段
+#
+# 这些片段贴进 ~/.dsh/profiles/desktop/cordis.patch.yml
+# 注意：替换所有 YOUR_ 开头的占位符
+
+# ═══════════════════════════════════════════════════════════════
+# 1. web 条目（DSH 核心）
+# ═══════════════════════════════════════════════════════════════
+#
+# searchProvider 会被 dsh-union-search 在运行时改写，写什么都行
+# fetchProvider 保持 playwright：它提供 Readability + Cloudflare + PDF 原生解析
+#   - dsh-union-search 的 FETCH_PIN_NEUTRAL 白名单不含 "playwright"
+#   - 所以 fetchTakeover: true 不会接管，两者并存
+
+- id: web
+  name: "@deepseek-ai/dsh-web"
+  config:
+    searchProvider: ddg
+    fetchProvider: playwright
+
+# ═══════════════════════════════════════════════════════════════
+# 2. 主搜索插件
+# ═══════════════════════════════════════════════════════════════
+#
+# 条目 id 必须是 web-search-free（插件沿用旧 id，改名会孤立已存配置）
+# name 必须是 dsh-union-search（包名）
+
+- id: web-search-free
+  name: dsh-union-search
+  config:
+    # TinyFish 的 key（可选，没有就删掉这行）
+    tinyfishApiKey: YOUR_TINYFISH_KEY
+
+    # multi = 并发多引擎 + 融合去重
+    # 其他选项：auto（智能路由）、单个引擎 id（如 bing）
+    provider: multi
+
+    # 禁用的引擎。so_51cto 有 _0x 混淆 + EO_Bot_Ssid 反爬，插件自己标 blocked
+    disabledEngines:
+      - so_51cto
+
+    # Bing 市场
+    bingMarket: zh-CN
+
+    # advance_fetch 工具：整页转 GFM + CSS 选择器 + 字段抽取
+    advanceFetchEnabled: true
+
+    # 尝试接管 web.fetchProvider
+    # 因 playwright 不在白名单，实际不接管。保留 true 无害
+    fetchTakeover: true
+
+    # 登录墙页面用 dsh-browser-cdp 的已登录浏览器重抓
+    browserFetchTier: true
+
+    # SearXNG 返回语言：auto = 按 query 文字检测
+    searxngLanguage: auto
+
+    # 安全搜索：off / moderate / strict
+    safeSearch: off
+
+    # 允许触发回退的失败类别
+    # quota       HTTP 402 / NO_MORE_CREDITS
+    # auth        401 / 403 / key 无效
+    # bot-wall    反爬挑战
+    # transient   超时 / 5xx / 429
+    # invalid-response  解析失败 / 0 结果
+    # unknown     其他
+    fallbackOn:
+      - quota
+      - auth
+      - bot-wall
+      - transient
+      - invalid-response
+      - unknown

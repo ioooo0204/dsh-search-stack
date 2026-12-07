@@ -1,0 +1,123 @@
+# DSH MCP 配置片段
+#
+# 这些是顶层 `- insert:` 条目，追加到 cordis.patch.yml 末尾。
+# 注意：`- insert:` 下每个序列项缩进 4 空格。
+#
+# 三个必须遵守的规则：
+#   1. command 必须用绝对路径（npx 在 DSH 工作目录下会解析失败）
+#   2. Windows 路径用单引号（双引号里 \U 会被当 Unicode 转义）
+#   3. 每条写成独立的顶层 - insert:，不要塞进已有的 insert 块
+
+# ═══════════════════════════════════════════════════════════════
+# 1. Playwright MCP — 浏览器自动化
+# ═══════════════════════════════════════════════════════════════
+#
+# 这个通常在原有配置里已经有。如果没有，用下面的。
+# command 用绝对路径 npx.cmd，不能用裸 npx。
+
+- insert:
+    - id: playwright-mcp-bridge
+      name: "@deepseek-ai/dsh-mcp-client"
+      disabled: false
+      config:
+        serverName: playwright
+        transport: stdio
+        command: D:\Nodejs\npx.cmd
+        args:
+          [
+            -y,
+            "@playwright/mcp@latest",
+            "--user-data-dir=C:\\Users\\YOUR_USERNAME\\.dsh\\browser-profile",
+            --headless
+          ]
+        toolCallTimeoutMs: 120000
+        failOnStartupError: false
+        reconnect: { enabled: true, initialDelayMs: 500, maxDelayMs: 30000, maxAttempts: 10 }
+
+# ═══════════════════════════════════════════════════════════════
+# 2. Context7 MCP — 库与框架官方文档实时索引
+# ═══════════════════════════════════════════════════════════════
+#
+# HTTP 传输，无需任何本地依赖，无需 API key。
+# 补的死角：搜索引擎经常给过期版本的文档，这个直接读官方源。
+#
+# 提供工具（示例）：
+#   resolve-library-id   把库名解析成 Context7 ID
+#   get-library-docs     取指定库的文档
+
+- insert:
+    - id: context7-mcp-bridge
+      name: "@deepseek-ai/dsh-mcp-client"
+      disabled: false
+      config:
+        serverName: context7
+        transport: http
+        url: https://mcp.context7.com/mcp
+        toolCallTimeoutMs: 60000
+        failOnStartupError: false
+        reconnect: { enabled: true, initialDelayMs: 1000, maxDelayMs: 30000, maxAttempts: 5 }
+
+# ═══════════════════════════════════════════════════════════════
+# 3. GitHub MCP — 代码搜索 / issue / PR / 仓库
+# ═══════════════════════════════════════════════════════════════
+#
+# 前置：pnpm add -D @modelcontextprotocol/server-github
+#
+# 为什么不用 npx：
+#   在 DSH 工作目录下跑 npx 会报
+#   Cannot find module '...\node_modules\npm\bin\npx-cli.js'
+#   所以改用 node + 本地包绝对路径。
+#
+# 注意 args 里用单引号，因为 Windows 路径含反斜杠。
+#
+# GitHub token 权限：public_repo 即可（只读公开仓库）
+# 获取：https://github.com/settings/tokens → Generate new token (classic)
+
+- insert:
+    - id: github-mcp-bridge
+      name: "@deepseek-ai/dsh-mcp-client"
+      disabled: false
+      config:
+        serverName: github
+        transport: stdio
+        command: D:\Nodejs\node.exe
+        args:
+          [
+            'C:\Users\YOUR_USERNAME\.dsh\profiles\desktop\node_modules\@modelcontextprotocol\server-github\dist\index.js'
+          ]
+        env:
+          GITHUB_PERSONAL_ACCESS_TOKEN: ghp_YOUR_TOKEN_HERE
+        toolCallTimeoutMs: 60000
+        failOnStartupError: false
+        reconnect: { enabled: true, initialDelayMs: 1000, maxDelayMs: 30000, maxAttempts: 5 }
+
+# ═══════════════════════════════════════════════════════════════
+# 4. arXiv MCP — 学术论文检索（自研）
+# ═══════════════════════════════════════════════════════════════
+#
+# 前置：把 mcp/arxiv-mcp.mjs 复制到 ~/.dsh/mcp-servers/
+#
+# 为什么自己写：
+#   npm 上的 arxiv-mcp-server 要 Python 3.11/3.12 + Poetry，
+#   本机 Python 是 3.14，装不上。
+#   arXiv 的 API 本身就是公开 Atom XML，直接请求即可。
+#
+# 提供工具：
+#   arxiv_search  query / maxResults / sortBy / category
+#   arxiv_fetch   id
+#
+# 零依赖，纯 Node，不需要任何 key。
+
+- insert:
+    - id: arxiv-mcp-bridge
+      name: "@deepseek-ai/dsh-mcp-client"
+      disabled: false
+      config:
+        serverName: arxiv
+        transport: stdio
+        command: D:\Nodejs\node.exe
+        args:
+          [ 'C:\Users\YOUR_USERNAME\.dsh\mcp-servers\arxiv-mcp.mjs' ]
+        toolCallTimeoutMs: 60000
+        failOnStartupError: false
+        reconnect: { enabled: true, initialDelayMs: 1000, maxDelayMs: 30000, maxAttempts: 5 }
