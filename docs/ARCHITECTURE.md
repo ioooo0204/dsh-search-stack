@@ -23,7 +23,7 @@
 ## 2. 搜索的四道检查
 
 1. **宿主选择**：[Cordis 片段](../config/cordis-snippet.yml)将 `web.searchProvider` 固定为插件注册的搜索 ID `ddg`（不是抓取 ID `union-search`，也不等于只搜 DuckDuckGo）、`web.fetchProvider` 指向 `http`，禁用 `web-search-deepseek` 与 `web-deepseek-api`。`blockSystemSearch: true` 和 `autoRestoreOnDispose: false` 用来降低运行时切回系统服务的风险；`legacyYamlMigrated: true` 阻止旧 `free-search` YAML 在启动时重写模式、禁用清单和凭据字段。加载失败时停止，不把“工具还在”当作通道正确的证据。
-2. **版本清单**：[策略](../config/zero-cost-policy.json)记录 `dsh-union-search@0.41.2` 的 69 个 ID。生成器把准入集合的补集写成 65 项 `disabledEngines`，不把 `fallbackOrder` 冒充白名单。四个引擎显式 `direct`，不在模板设置付费代理；这不改变操作系统的网络策略。`bridgeRestrictLoopback` 约束设置桥，不是工具请求的联网防火墙。
+2. **版本清单**：[策略](../config/zero-cost-policy.json)记录 `dsh-union-search@0.41.2` 与 `0.41.3` 共享的 69 个 ID。生成器把准入集合的补集写成 65 项 `disabledEngines`，不把 `fallbackOrder` 冒充白名单。四个引擎显式 `direct`，不在模板设置付费代理；这不改变操作系统的网络策略。`bridgeRestrictLoopback` 约束设置桥，不是工具请求的联网防火墙。
 3. **插件选路**：[补丁器](../patches/README.md)只对已审核的目标入口打补丁。`effectiveDisabledEngines` 取四个准入渠道与用户实际启用项的交集；`routeEngines` 按语言排序，再应用禁用、时间过滤偏好与顺序。中文、日文假名、韩文或汉字混排默认 `bing → so360 → ddg → mwmbl`，其他默认 `ddg → bing → mwmbl → so360`。这只是候选顺序，不保证四家均有结果。若对单个引擎有合规顾虑，可在实际 profile 中额外禁用它，仍保持其他 65 项禁用；少到没有允许项时应停用而非放开。
 4. **实际结果**：核对重启后的有效配置、插件日志、调用返回与服务用量。`web_search`、直接调用 `multi_search`、设置页引擎测试和独立平台工具不是同一路径。不要把某一次调用没有收费当成其他入口已验证。
 

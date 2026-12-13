@@ -2,6 +2,10 @@
 
 这份文件保留**决策、版本、历史问题和验证证据**，不是可以照搬的运行配置。当前入口是 [README](README.md)；安装与回滚分别看[快速上手](docs/QUICKSTART.md)和[升级指南](docs/UPGRADE.md)。
 
+## 2026-12-13：安装版本核对
+
+独立审核 npm 发布文件后加入 Union Search `0.41.3`，保持 `0.41.2` 可用。两版的 69 项引擎清单一致，仍只允许原有四个；每个版本识别自己的官方原件、完整旧产物与本版输出，拒绝混用恢复原件。真实桌面 profile 的只读检查发现安装的是 `0.41.3` 并保留旧补丁，同时 Playwright 也仍待迁移；没有写入该 profile。另查证 DSH `0.3.0-rc.1` 不在当前 Union Search 声明的宿主范围内，详见[升级指南](docs/UPGRADE.md)。
+
 ## 2026-12-13：发布收尾与第二轮验证
 
 - **修正启动阻断**：发布包中搜索注册 ID 是 `ddg`，`union-search` 是该插件另一个抓取提供器的 ID。本仓库宿主配置固定为 `searchProvider: ddg`，插件保留 `provider: multi`，基线正文抓取保留 `fetchProvider: http`。审计命令检查两个 ID，不再只比对引擎名单。

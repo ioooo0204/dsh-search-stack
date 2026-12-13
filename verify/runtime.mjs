@@ -65,7 +65,9 @@ function collectRows(ctx, checks) {
       equals(entry.disabled, off), off ? entry.fiber?.state !== 2 : equals(entry.fiber?.state, 2)])))
     if (off) continue
     const pkg = known(() => ctx.get('pluginPackages').packageOf(name, entry.parent.tree.ctx.baseUrl))
-    versions.push(all([equals(pkg?.name, name), equals(pkg?.version, id === searchId ? policy.searchVersion : hostVersion)]))
+    const supported = id === searchId && pkg?.version != null
+      ? policy.compatibleSearchVersions.includes(pkg.version) : equals(pkg?.version, hostVersion)
+    versions.push(all([equals(pkg?.name, name), supported]))
     if (id === searchId && pkg?.name === name) binding = known(() => packageBinding(pkg.manifestPath))
   }
   checks.webRows = all(active)

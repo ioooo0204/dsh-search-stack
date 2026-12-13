@@ -29,7 +29,7 @@ node --test docs/benchmark/score.test.mjs
 
 1. 确认 DSH 为 `0.2.2-rc.5`，该 profile 已启用网页工具。这个版本的 `standard`、`ptc`、`cordis` 预设与 `minimal` 不同，后者需要先确认 `tool-web` 是否实际启用。不要仅凭 UI 中有一个“搜索”菜单判定工具已注册。
 2. 停止该 profile 下的 DSH。核对并备份原 `package.json`、锁文件、`cordis.patch.yml` 和自有脚本；保留原来的其他插件和条目。若是旧版双补丁或有自动安装钩子，先读[升级指南](UPGRADE.md)。
-3. 对照 [config/package.json](../config/package.json)，只合并缺少的依赖、bundle 和需要的手动 scripts。**不是整份替换。** 对已经准备好的隔离 profile，如确需安装，先确认目标目录无旧自动钩子，再在该 profile 内用其包管理器安装精确版本 `pnpm add --save-exact dsh-union-search@0.41.2`。这是插件安装，会访问包仓库并更新该 profile 的依赖与锁文件；不要在本文档仓库执行。
+3. 对照 [config/package.json](../config/package.json)，只合并缺少的依赖、bundle 和需要的手动 scripts。**不是整份替换。** 对已经准备好的隔离 profile，如确需安装，先确认目标目录无旧自动钩子，再在该 profile 内用其包管理器安装精确版本 `pnpm add --save-exact dsh-union-search@0.41.3`。这是插件安装，会访问包仓库并更新该 profile 的依赖与锁文件；不要在本文档仓库执行。
 4. 将[生成片段](../config/cordis-snippet.yml)里的四个顶层 ID 与当前有效 bundle 条目对齐。已有同 ID 的 patch 就更新原项，不重复追加。`config` 可能按整个对象替换，先核对需要保留的无关字段；**不要保留**旧搜索密钥字段、自定义付费路由、Cookie、代理、自动回退、浏览器会话或过期的 `fallbackOrder`。不确定的设置在隔离环境中先移除出基线，勿删除原 profile 的其他配置。
 
 | 条目 ID | 最少要核对的值 |

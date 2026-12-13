@@ -12,6 +12,11 @@ const ident = /^[a-z0-9][a-z0-9_-]*$/
 export function validatePolicy(policy) {
   if (policy?.schemaVersion !== 1 || policy.searchPackage !== 'dsh-union-search'
     || !/^\d+\.\d+\.\d+$/.test(policy.searchVersion)) fail('Unsupported policy format or missing exact package version')
+  const versions = policy.compatibleSearchVersions
+  if (!Array.isArray(versions) || versions.length === 0 || !versions.includes(policy.searchVersion)
+    || new Set(versions).size !== versions.length || versions.some(version => typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version))) {
+    fail('Invalid audited package version set')
+  }
   for (const key of ['engineInventory', 'allowedEngines', 'openPlatformSearch']) {
     const ids = policy[key]
     if (!Array.isArray(ids) || !ids.length || ids.some(id => typeof id !== 'string' || !ident.test(id))
@@ -105,8 +110,8 @@ export function readShippedProviders(source) {
 
 export function verifyPackage(policy, directory) {
   const manifest = readJson(resolve(directory, 'package.json'))
-  if (manifest.name !== policy.searchPackage || manifest.version !== policy.searchVersion) {
-    fail(`Expected ${policy.searchPackage}@${policy.searchVersion}; upstream version unreviewed`)
+  if (manifest.name !== policy.searchPackage || !policy.compatibleSearchVersions.includes(manifest.version)) {
+    fail(`Expected ${policy.searchPackage}@${policy.compatibleSearchVersions.join(" / ")}; upstream version unreviewed`)
   }
   const source = readFileSync(resolve(directory, 'lib/index.js'), 'utf8')
   const providers = readShippedProviders(source)

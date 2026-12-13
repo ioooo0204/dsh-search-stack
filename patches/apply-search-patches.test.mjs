@@ -304,3 +304,19 @@ test("snapshots are explicit, local, deduplicated, limited to ten and never logg
   assert.equal(fs.readFileSync(path.join(dir, newest), "utf8"), sentinel + 11);
   assert.equal(fs.readFileSync(path.join(dir, "cordis.patch.yml.manual"), "utf8"), "keep");
 });
+test("versioned manifests pair each patched entry with its own rollback original", t => {
+  const { install, profile, state } = fixture(t);
+  const later = stock + "\n// synthetic reviewed maintenance release";
+  const newBundle = { version: "0.41.3", stock: sha(later), patched: sha(upgradeSearch(later)) };
+  const reviews = { ...reviewed, [SEARCH]: [reviewed[SEARCH], newBundle] };
+  const exec = action => run({ profile, action, strict: true }, reviews);
+  const entry = install(SEARCH, later, "0.41.3");
+  assert.equal(exec("apply").ok, true);
+  assert.equal(exec("check").ok, true);
+  assert.equal(exec("revert").ok, true);
+  assert.equal(fs.readFileSync(entry, "utf8"), later);
+  const wrong = install(SEARCH, stock, "0.41.3");
+  assert.equal(exec("apply").ok, false);
+  assert.equal(fs.readFileSync(wrong, "utf8"), stock);
+  assert.ok(fs.existsSync(state));
+});

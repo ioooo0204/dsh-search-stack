@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "searchPackage": "dsh-union-search",
-  "searchVersion": "0.41.2",
+  "searchVersion": "0.41.3",
+  "compatibleSearchVersions": ["0.41.2", "0.41.3"],
   "engineInventory": [
     "ddg",
     "ddg-lite",

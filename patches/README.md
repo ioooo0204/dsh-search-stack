@@ -36,7 +36,7 @@ if ($LASTEXITCODE -ne 0) { throw '门禁未通过，请勿启用' }
 
 | 包与入口 | 已核对的处理范围 |
 |---|---|
-| `dsh-union-search@0.41.2/lib/index.js` | 修改 `effectiveDisabledEngines` 和 `routeEngines`。允许集合固定为 Bing、360、DuckDuckGo、Mwmbl，再减去用户禁用项。旧版只调路由头，未限制后续候选。 |
+| `dsh-union-search` 的 `0.41.2` 或 `0.41.3` 装载入口 `lib/index.js` | 修改 `effectiveDisabledEngines` 和 `routeEngines`。允许集合固定为 Bing、360、DuckDuckGo、Mwmbl，再减去用户禁用项。旧版只调路由头，未限制后续候选。 |
 | `dsh-web-fetch-playwright@0.2.23/lib/index.js` | **选装迁移**。官方原件不写入。仅当整文件匹配本库 `e5fd8c4` 三段补丁时移除旧转发逻辑，结果必须与官方原版指纹一致。 |
 
 默认路由按中文、日文、韩文字符（含扩展汉字）选择 `bing → so360 → ddg → mwmbl`，其他输入为 `ddg → bing → mwmbl → so360`。自定义 `fallbackOrder` 只能把允许项提到前面，既不能解禁，也不能重新引入其他计费候选。有时间限制时按上游 `TIME_ENGINES` 稳定前置支持项。上游 `multi_search` 的默认并发仍取路由前三项，不承诺每次都成功或覆盖全部四家。显式引擎列表和单引擎调用由上游对有效禁用集的检查约束。

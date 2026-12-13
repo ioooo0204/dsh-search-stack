@@ -19,12 +19,17 @@ const lf = text => text.replaceAll("\r\n", "\n");
 // 对整个 lib/index.js (UTF-8、去首个 BOM、LF) 校验，不依赖行号/宽泛的 marker。
 // legacy 对应本库 e5fd8c4 版补丁的完整输出；旧版缺段或私改均不猜测修复。
 const REVIEWED = {
-  [SEARCH]: {
+  [SEARCH]: [{
     version: "0.41.2",
     stock: "91a1cb3c13341e4b8b86dfd9d3a0643f0a2308d77d75e73a50cecdae79874ca4",
     legacy: "75a3e5aca9f426eef779311689427e7be8d7c72516ba4505689653bbe3a82924",
     patched: "b6f3d54d99b281fd864c77a01c324cbf137449fd856a0ec0c49237d0df8dcbed",
-  },
+  }, {
+    version: "0.41.3",
+    stock: "c86bb4fb56059c2832252cda05808905dc71a2b3f424f96cf6cb794cdd20a136",
+    legacy: "24c914db7189cc133c1a53d13a828742d498ce5715dcbd3cc8b1e3cd6ff15380",
+    patched: "76b1a0e6b4117b99a2b262a15f4fe9aae60f49b0fc6eef77fa345453e063b021",
+  }],
   [BROWSER]: {
     version: "0.2.23",
     stock: "c7aa338a392ae2512ab765cfab500754dc755fbdebc3f2b410a44950480713ce",
@@ -137,7 +142,8 @@ function checkedFile(root, file) {
   return within(root, fs.realpathSync.native(file));
 }
 
-function packageFiles(profile, name, version) {
+function packageFiles(profile, name, versions) {
+  const accepted = Array.isArray(versions) ? versions : [versions];
   const modules = path.join(profile, "node_modules");
   if (!stat(modules)) return null;
   requireState(stat(modules).isDirectory(), "node_modules 必须是 profile 内的普通目录");
@@ -146,9 +152,9 @@ function packageFiles(profile, name, version) {
   // pnpm 的包入口可以是指向 node_modules/.pnpm 的内部链接，但不能跳出本 profile。
   const dir = within(modules, fs.realpathSync.native(pkg));
   const metadata = JSON.parse(fs.readFileSync(checkedFile(dir, path.join(dir, "package.json")), "utf8"));
-  requireState(metadata.name === name && metadata.version === version && metadata.type === "module"
+  requireState(metadata.name === name && accepted.includes(metadata.version) && metadata.type === "module"
     && ["lib/index.js", "./lib/index.js"].includes(metadata.main),
-    `包名、入口或版本不符；本版仅审查 ${name}@${version} ESM`);
+    `包名、入口或版本不符；本版仅审查 ${name}@${accepted.join(" / ")} ESM`);
   // Node 会优先解析 exports。只检查 main 可能补到没有实际加载的文件。
   if (metadata.exports !== undefined) {
     const entry = metadata.exports?.["."];
@@ -157,7 +163,7 @@ function packageFiles(profile, name, version) {
       && Object.keys(entry).every(key => ["types", "default"].includes(key));
     requireState(entry === "./lib/index.js" || typed, "包的 exports 入口未审查，停止处理");
   }
-  return checkedFile(dir, path.join(dir, "lib", "index.js"));
+  return { file: checkedFile(dir, path.join(dir, "lib", "index.js")), version: metadata.version };
 }
 
 function verifiedSource(text, hash) {
@@ -169,12 +175,16 @@ function backupPath(state, name, after) {
   return path.join(state, "backups", `${name}-${sha(after)}.stock.bak`);
 }
 
-function plan(profile, state, name, review, options) {
-  const file = packageFiles(profile, name, review.version);
-  if (!file) {
+function plan(profile, state, name, entries, options) {
+  const variants = Array.isArray(entries) ? entries : [entries];
+  const versions = variants.map(entry => entry.version);
+  const installed = packageFiles(profile, name, versions);
+  if (!installed) {
     requireState(!(options.strict && name === SEARCH), "未安装必需的 dsh-union-search");
-    return { state: "skip", detail: "未安装，可选" };
+    return { version: versions[0], state: "skip", detail: "未安装，可选" };
   }
+  const { file, version } = installed;
+  const review = variants.find(entry => entry.version === version);
   const before = fs.readFileSync(file);
   const { text, encode } = parseSource(before);
   const digest = sha(text);
@@ -183,7 +193,7 @@ function plan(profile, state, name, review, options) {
   const legacy = digest === review.legacy;
   const native = digest === review.stock;
   const patched = search && digest === review.patched;
-  const base = { file, before };
+  const base = { file, before, version };
   requireState(native || patched || legacy, "整文件 SHA-256 未识别；可能存在版本漂移、缺段或本地修改");
   if (!search && native) return { ...base, state: "ok", detail: "原生 Playwright，无旧版第三方转发" };
   if (patched) {
@@ -289,7 +299,7 @@ function commit(profile, state, plans, options, report) {
     }
     if (options.snapshot) report.snapshot = snapshot(profile, state);
     for (const p of plans) {
-      const current = packageFiles(profile, p.pkg, p.version);
+      const current = packageFiles(profile, p.pkg, p.version)?.file ?? null;
       requireState(current === (p.file ?? null) && (!current || fs.readFileSync(current).equals(p.before)),
         "插件在预检后被替换，请停止 DSH 和包管理器再重试");
     }
@@ -347,7 +357,7 @@ export function run(options, reviewed = REVIEWED) {
     for (const [pkg, id] of [[SEARCH, "union-search-route-head"], [BROWSER, "playwright-native"]]) {
       const review = reviewed[pkg];
       try {
-        plans.push({ id, pkg, version: review.version, ...plan(profile, state, pkg, review, options) });
+        plans.push({ id, pkg, ...plan(profile, state, pkg, review, options) });
       } catch (error) {
         plans.push({ id, pkg, state: "fail", detail: message(error) });
       }

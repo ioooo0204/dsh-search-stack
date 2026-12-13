@@ -53,7 +53,7 @@ if ($LASTEXITCODE -ne 0) { throw '尚未通过隔离验收，停止' }
 | 检查名 | 要求 |
 |---|---|
 | `patchState`、`packageAudit` | 安装的搜索包通过本项目严格检查，匹配受审版本、入口及引擎清单 |
-| `webRows`、`hostedDisabled`、`versions` | Loader 中 `web`、`web-fetch-http`、`web-search-free` 各自唯一且激活，宿主 Web/HTTP 包版本匹配，搜索包为 0.41.2；`web-search-deepseek`、`web-deepseek-api` 都明确停用 |
+| `webRows`、`hostedDisabled`、`versions` | Loader 中 `web`、`web-fetch-http`、`web-search-free` 各自唯一且激活，宿主 Web/HTTP 包版本匹配，搜索包为 0.41.2 或 0.41.3；`web-search-deepseek`、`web-deepseek-api` 都明确停用 |
 | `providerRegistry`、`providerPins`、`providerSelection` | 搜索注册 ID 和宿主有效选择都是 **`ddg`**。抓取注册表应有 `http` 以及插件附带的 `union-search`，选中 **`http`**。不能把抓取 ID 写进搜索栏 |
 | `multiMode`、`activationGuards` | `ddg` 是插件的历史**宿主注册名**，插件内部 `provider` 仍为 **`multi`**。检查禁止系统搜索、旧配置迁移、自动恢复和浏览器接管等开关 |
 | `engineFence`、`directEgress`、`fallback`、`platforms` | 65 个非准入引擎均禁用；可额外禁用部分准入项但至少剩一个。核对直连、空代理、回退及平台范围 |
@@ -67,4 +67,4 @@ if ($LASTEXITCODE -ne 0) { throw '尚未通过隔离验收，停止' }
 
 `node --test verify/profile.test.mjs` 使用模拟的 Loader、settings 和 Web 服务验证状态分级、脱敏、两层 provider 选择、计费途径回归及文件绑定，不访问互联网。开发时还用经 npm 完整性校验的官方包，在隔离副本上应用补丁，结合实际条目名和**模拟运行态**检查了本工具的三个状态。这不是生产 DSH、在线搜索或账单实测。
 
-版本依据：[DSH Web 0.2.2-rc.5](https://www.npmjs.com/package/@deepseek-ai/dsh-web/v/0.2.2-rc.5)、[应用引导包](https://www.npmjs.com/package/@deepseek-ai/dsh-app-boot/v/0.2.2-rc.5)、[基础 bundle](https://www.npmjs.com/package/@deepseek-ai/dsh-base/v/0.2.2-rc.5)、[Union Search 0.41.2](https://www.npmjs.com/package/dsh-union-search/v/0.41.2)。运行态检查用到了该版具体的 Loader 状态值与选择器实现，不保证跨版本通用。
+版本依据：[DSH Web 0.2.2-rc.5](https://www.npmjs.com/package/@deepseek-ai/dsh-web/v/0.2.2-rc.5)、[应用引导包](https://www.npmjs.com/package/@deepseek-ai/dsh-app-boot/v/0.2.2-rc.5)、[基础 bundle](https://www.npmjs.com/package/@deepseek-ai/dsh-base/v/0.2.2-rc.5)、[Union Search 0.41.2](https://www.npmjs.com/package/dsh-union-search/v/0.41.2)／[0.41.3](https://www.npmjs.com/package/dsh-union-search/v/0.41.3)。运行态检查用到了该版具体的 Loader 状态值与选择器实现，不保证跨版本通用。
