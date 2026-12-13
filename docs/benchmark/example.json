@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "kind": "synthetic",
+  "recordedSpendZero": true,
+  "rows": [
+    {
+      "id": "mdn-zh",
+      "outcome": "ok",
+      "ms": 280,
+      "providers": [
+        "bing",
+        "so360",
+        "ddg"
+      ],
+      "urls": [
+        "https://docs.example.org/overview",
+        "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Guides/CORS#requests",
+        "https://docs.example.org/overview?utm_source=result"
+      ]
+    },
+    {
+      "id": "rust-en",
+      "outcome": "ok",
+      "ms": 410,
+      "providers": [
+        "ddg",
+        "bing",
+        "mwmbl"
+      ],
+      "urls": [
+        "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"
+      ]
+    },
+    {
+      "id": "arxiv-zh",
+      "outcome": "rate-limited",
+      "ms": 500,
+      "providers": [
+        "bing"
+      ],
+      "urls": []
+    },
+    {
+      "id": "rfc-en",
+      "outcome": "ok",
+      "ms": 300,
+      "providers": [
+        "ddg",
+        "bing"
+      ],
+      "urls": [
+        "https://docs.example.net/status/429",
+        "https://www.rfc-editor.org/rfc/rfc6585.html#section-4"
+      ]
+    },
+    {
+      "id": "html",
+      "outcome": "ok",
+      "ms": 450,
+      "providers": [
+        "http"
+      ],
+      "status": 200,
+      "complete": true
+    },
+    {
+      "id": "text",
+      "outcome": "timeout",
+      "ms": 5000,
+      "providers": [
+        "http"
+      ],
+      "status": null,
+      "complete": false
+    }
+  ]
+}

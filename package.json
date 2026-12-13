@@ -1,0 +1,13 @@
+{
+  "name": "dsh-search-stack-docs",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "verify": "npm run config:check && npm run docs:check && npm test",
+    "docs:check": "node tools/check-docs.mjs",
+    "config:check": "node config/policy.mjs",
+    "config:generate": "node config/policy.mjs --write"
+  }
+}

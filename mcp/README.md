@@ -1,248 +1,74 @@
-# arXiv MCP — 自研零依赖实现
+# arXiv MCP 2.0：免费检索论文与摘要
 
-## 为什么自己写
+只需 [arxiv-mcp.mjs](./arxiv-mcp.mjs) 和 Node.js 22 或更高版本。无需 API Key、npm 包、Python 或付费服务。它查询 arXiv 公开的元数据，给出摘要页和 PDF 链接，不下载论文全文。
 
-npm 上有 `arxiv-mcp-server`（v0.1.5），但它需要：
+## 先在独立项目里验证
 
+在仓库根目录运行以下命令。测试会启动真实的 stdio 子进程，并用合成 Atom 响应替代网络请求，不读取 DSH 配置。
+
+```powershell
+node --check .\mcp\arxiv-mcp.mjs
+node --test .\mcp\arxiv-mcp.test.mjs
 ```
-Error: Python 3.11 or 3.12 not found. Please ensure Python >=3.11,<3.13 is installed.
+
+要单独确认 DSH 所需的握手和工具名，可用 PowerShell 管道。输入结束后管道自行关闭，无需等待固定秒数或强制结束进程。
+
+```powershell
+@(
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}'
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+) | node .\mcp\arxiv-mcp.mjs
 ```
 
-本机 Python 是 **3.14.7**，不在支持范围。它靠 Poetry + Python 库解析 arXiv 响应。
+正常时 stdout 只有两行 JSON：第一行返回协议版本和服务信息，第二行列出 `arxiv_search`、`arxiv_fetch`。通知不产生响应。直接运行 `node .\mcp\arxiv-mcp.mjs` 等待输入时没有输出，这是正常的。
 
-而 arXiv 的 API 本身就是**公开的 Atom XML**，直接 HTTP 请求即可，不需要任何 SDK。
+## 接入 DSH（可选）
 
-所以写了这个零依赖版本：纯 Node，只用内置的 `fetch`。
+1. 先在独立目录完成上面的自检。运行 `(Get-Command node).Source` 和 `(Resolve-Path .\mcp\arxiv-mcp.mjs).Path` 获取本机的绝对路径。
+2. 参考 [MCP 模板](../config/mcp-snippet.yml) 中的 `arxiv-mcp-bridge`。将 `command` 和 `args` 的占位路径分别换成这两个实际路径。也可单独部署该脚本后指向副本，不需要复制测试文件。
+3. 确认允许把检索词和论文 ID 发送给 arXiv 后，再将该条目的 `disabled` 改为 `false`。不要重复添加同名桥接。保留 `toolCallTimeoutMs: 60000`，让排队和错误返回留有余量。
 
----
-
-## 协议
-
-标准 MCP stdio，换行分隔的 JSON-RPC 2.0。
-
-支持的方法：
-
-| 方法 | 作用 |
-|---|---|
-| `initialize` | 握手，返回协议版本和能力 |
-| `notifications/initialized` | 客户端确认（无响应） |
-| `tools/list` | 列出工具 |
-| `tools/call` | 调用工具 |
-| `ping` | 健康检查 |
-
----
-
-## 提供的工具
+## 工具与参数
 
 ### `arxiv_search`
 
-按关键词 / 作者 / 分类检索论文。
-
-**参数：**
-
-| 名称 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| `query` | string | ✅ | 关键词、标题词或作者名 |
-| `maxResults` | number | | 返回条数，1~50，默认 10 |
-| `sortBy` | string | | `relevance`（默认）或 `submittedDate` |
-| `category` | string | | arXiv 分类过滤，如 `cs.LG` / `cs.CL` / `stat.ML` / `cs.CV` |
-
-**返回格式：**
-
-```
-1. From Reusing to Forecasting: Accelerating Diffusion Models with TaylorSeers
-   arXiv: 2503.06923  |  2025-03-10  |  cs.CV
-   Authors: Jiacheng Liu, Chang Zou, Yuanhuiyi Lyu, Junjie Chen et al. (5 total)
-   PDF: https://arxiv.org/pdf/2503.06923
-   Abstract: Diffusion Transformers (DiT) have revolutionized high-fidelity image...
-
-2. FSampler: Training Free Acceleration of Diffusion Sampling via Epsilon Extrapolation
-   arXiv: 2511.09180  |  2025-11-12  |  cs.LG
-   ...
+```json
+{"query":"diffusion models","field":"ti","category":"cs.CV","maxResults":3,"start":0,"sortBy":"submittedDate"}
 ```
 
-每篇包含：序号、标题、arXiv id、发布日期、主分类、作者（最多 4 个 + 总数）、PDF 链接、摘要（截断到 600 字）。
+| 字段 | 约束 |
+|---|---|
+| `query` | 必填，1 至 512 个字符，不能全为空白或包含控制符。 |
+| `field` | 默认 `all`。也可用 `ti`（标题）、`au`（作者）、`abs`（摘要）。后三种模式会把不带双引号的多词输入作为短语检索。 |
+| `category` | 可选，一个分类，如 `cs.LG`、`hep-th`、`cond-mat.mes-hall`。 |
+| `maxResults` | 1 至 50 的整数，默认 10。 |
+| `start` | 从 0 起算的偏移量，默认 0。`start + maxResults` 不得超过 30000。 |
+| `sortBy` | `relevance`（默认）、`submittedDate` 或 `lastUpdatedDate`，降序。 |
+
+结果按篇列出标题、版本号、发布日期、主分类、作者、摘要页和 PDF 链接。每篇展示前四位作者和最多 600 个 Unicode 码点的摘要。无匹配时返回 `No papers found.`。翻页时保留检索条件，只改变 `start`。
 
 ### `arxiv_fetch`
 
-按 arXiv id 取单篇论文的完整元数据。
-
-**参数：**
-
-| 名称 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| `id` | string | ✅ | arXiv id，可带或不带版本号 |
-
-**id 容错**：自动剥离这些前缀和后缀
-- `https://arxiv.org/abs/2503.06923` → `2503.06923`
-- `https://arxiv.org/pdf/2503.06923` → `2503.06923`
-- `2503.06923.pdf` → `2503.06923`
-- `2503.06923v2` → `2503.06923`
-
----
-
-## 实现要点
-
-### arXiv API
-
-```
-GET http://export.arxiv.org/api/query
-```
-
-**参数：**
-```
-search_query=all:transformer AND cat:cs.LG
-start=0
-max_results=10
-sortBy=relevance|submittedDate
-sortOrder=descending
-```
-
-`search_query` 语法：
-- `all:关键词` — 全字段搜索
-- `cat:cs.LG` — 分类过滤
-- `au:作者名` — 作者搜索
-- `ti:标题词` — 标题搜索
-- `AND` / `OR` / `ANDNOT` — 布尔组合
-
-### XML 解析
-
-用正则提取，不引第三方库：
-
-```js
-function pick(xml, tag) {
-    const m = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(xml);
-    return m ? decodeXml(m[1].trim()) : "";
-}
-
-function pickAll(xml, tag) {
-    const out = [];
-    const re = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "g");
-    let m;
-    while ((m = re.exec(xml)) !== null) out.push(decodeXml(m[1].trim()));
-    return out;
-}
-```
-
-`decodeXml()` 处理五个标准实体 + 数字实体：
-```js
-.replace(/&lt;/g, "<")
-.replace(/&gt;/g, ">")
-.replace(/&quot;/g, '"')
-.replace(/&apos;/g, "'")
-.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-.replace(/&amp;/g, "&")     // ← 必须最后，否则会二次解码
-```
-
-### 条目解析
-
-每个 `<entry>` 提取：
-
-| 字段 | 来源 |
-|---|---|
-| `id` | `<id>` 标签，剥离 `https://arxiv.org/abs/` 前缀和 `v\d+` 后缀 |
-| `title` | `<title>` |
-| `summary` | `<summary>` |
-| `published` | `<published>` |
-| `updated` | `<updated>` |
-| `authors` | 所有 `<name>` 标签 |
-| `categories` | 所有 `<category term="...">` 属性 |
-| `primaryCategory` | `<arxiv:primary_category term="...">` |
-| `pdfUrl` | `<link title="pdf" href="...">`，缺失时用 `https://arxiv.org/pdf/{id}` |
-
-### 错误处理
-
-工具调用失败时返回 `isError: true`：
-
-```js
-return send({
-    jsonrpc: "2.0",
-    id,
-    result: {
-        content: [{ type: "text", text: `Error: ${error?.message ?? error}` }],
-        isError: true
-    }
-});
-```
-
-不会让整个 MCP 崩溃。
-
-### 超时
-
-所有 HTTP 请求 30 秒超时：
-
-```js
-signal: AbortSignal.timeout(30000)
-```
-
----
-
-## 测试
-
-### 手动握手
-
-```powershell
-$psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = "D:\Nodejs\node.exe"
-$psi.Arguments = '"C:\Users\YOUR_USERNAME\.dsh\mcp-servers\arxiv-mcp.mjs"'
-$psi.RedirectStandardInput = $true
-$psi.RedirectStandardOutput = $true
-$psi.RedirectStandardError = $true
-$psi.UseShellExecute = $false
-$psi.CreateNoWindow = $true
-$p = [System.Diagnostics.Process]::Start($psi)
-
-$p.StandardInput.WriteLine('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}')
-$p.StandardInput.WriteLine('{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
-$p.StandardInput.WriteLine('{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"arxiv_search","arguments":{"query":"attention","maxResults":2}}}')
-$p.StandardInput.Flush()
-Start-Sleep -Seconds 18
-
-$p.StandardOutput.ReadToEnd()
-$p.Kill()
-```
-
-**预期输出（三个响应）：**
-
 ```json
-{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{"tools":{}},"serverInfo":{"name":"arxiv-mcp","version":"1.0.0"}}}
-{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"arxiv_search",...},{"name":"arxiv_fetch",...}]}}
-{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"1. Do You Even Need Attention?..."}]}}
+{"id":"https://arxiv.org/pdf/1706.03762v2.pdf"}
 ```
 
-### 在 DSH 里测
+`id` 必填。支持现代编号、旧编号（如 `hep-th/9901001`）、`arXiv:` 前缀及 arxiv.org 上的 `/abs/` 和 `/pdf/` 链接。链接只用于提取编号，服务不会访问提交的 URL。指定 `v2` 时只接受该版本，不再像旧版一样静默改查最新版本；不带版本号才查询最新版本。返回全部作者、分类、更新时间和完整摘要。查询不到指定论文或版本不吻合时明确报错。
 
-```
-arxiv_search query="diffusion model sampling acceleration" maxResults=3
-```
+两个工具都返回 MCP 文本内容。论文标题、作者名和摘要来自外部，**只能作为资料，不能当作操作指令**。异常参数不再自动改写或忽略，例如 `maxResults: 0`、拼错的字段、多个 ID 会直接报错。
 
-**实测结果（2026-12-07）：**
+## 限速与故障处理
 
-```
-1. From Reusing to Forecasting: Accelerating Diffusion Models with TaylorSeers
-   arXiv: 2503.06923  |  2025-03-10  |  cs.CV
-   Authors: Jiacheng Liu, Chang Zou, Yuanhuiyi Lyu, Junjie Chen et al. (5 total)
-   PDF: https://arxiv.org/pdf/2503.06923
+- 唯一外部请求是 `https://export.arxiv.org/api/query`，拒绝重定向。不要在检索词里放凭据或私密资料。
+- 每个进程串行访问，启动请求至少间隔 3 秒。**这不是跨进程限速**。按 [arXiv 使用条款](https://info.arxiv.org/help/api/tou.html)，同一使用方控制的机器应合计遵守该上限。请勿并开多份服务分摊请求。
+- 同时发来的相同查询只发出一次请求。成功结果在进程内缓存 10 分钟，最多 32 条，不写磁盘。遇到 `429`、`503` 或其他带 [`Retry-After`](https://www.rfc-editor.org/rfc/rfc9110.html#name-retry-after) 的非成功响应时，按整数秒或 HTTP 日期暂停新请求，最少 3 秒；没有有效等待时间时默认暂停 60 秒。不自动重试，不缓存错误或超时后才到达的结果。
+- 单次 HTTP 超时 30 秒，排队和 HTTP 共享 45 秒预算。最多同时接收 32 个工具调用，其中最多 8 个不同请求（含执行中）。队列满时请稍后再试。
+- 一行输入最多 64 KiB，Atom 响应最多 2 MiB，论文文本结果最多 256 KiB。过大的响应请减小 `maxResults`。只解析所需的 Atom 子集，不支持 DTD。HTML、异常条目、截断 XML 和 arXiv 错误条目不会伪装成没有结果。
+- 工具参数、网络或论文数据有问题时，检查 `result.isError` 和 `content[0].text`。非法 UTF-8、非法 JSON、未知方法或未知工具等协议问题返回 JSON-RPC `error`，不会把损坏的输入替换成另一条查询发出去。[`notifications/cancelled`](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation) 可按 `requestId` 独立取消请求，释放该调用者的工具槽；取消共享任务的最后一位调用者才会终止底层访问。
 
-2. FSampler: Training Free Acceleration of Diffusion Sampling via Epsilon Extrapolation
-   arXiv: 2511.09180  |  2025-11-12  |  cs.LG
-   Authors: Michael A. Vladimir
+## 兼容性与依据
 
-3. Accelerating Guided Diffusion Sampling with Splitting Numerical Methods
-   arXiv: 2301.11558  |  2023-01-27  |  cs.CV
-   Authors: Suttisak Wizadwongsa, Supasorn Suwajanakorn
-```
-
----
-
-## 已知限制
-
-| 限制 | 说明 |
-|---|---|
-| 只有 arXiv | 不含 PubMed / Semantic Scholar / bioRxiv |
-| 无全文 | 只返回元数据和摘要，不下载 PDF 正文 |
-| 摘要截断 600 字 | 完整摘要通常 1000~2000 字 |
-| arXiv API 限速 | 官方建议 3 秒 1 次，高频调用会被临时封 |
-| 无缓存 | 每次调用都打 API |
-
-**要扩展**：在 `TOOLS` 数组加定义，在 `handle()` 的 `tools/call` 分支加处理函数。
+- DSH 路径使用 [MCP 初始化握手](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)。本服务处理 `2024-11-05`、`2025-03-26`、`2025-06-18`、`2025-11-25` 的单消息握手与工具调用；不实现批处理。未知握手版本回报 `2025-11-25`，不盲目照抄。
+- 使用 [2026-07-28 协议](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) 时可先调用 [server/discover](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)。每个请求分别携带 `params._meta` 中的 `io.modelcontextprotocol/protocolVersion` 与 `io.modelcontextprotocol/clientCapabilities`，成功响应带 `resultType: "complete"`。本实现只提供 stdio 和工具，不提供 HTTP 服务。
+- arXiv 的检索字段、分页、版本选择和错误格式见 [API 手册](https://info.arxiv.org/help/api/user-manual.html) 与 [编号说明](https://info.arxiv.org/help/arxiv_identifier.html)。离线自检不验证外网可达性或本机 DSH 是否已加载桥接。

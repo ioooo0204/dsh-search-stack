@@ -1,457 +1,73 @@
-# 升级指南
+# 迁移、核验与回滚
 
-## 场景一：升级插件（最常见）
+[快速上手](QUICKSTART.md) · [补丁器契约](../patches/README.md) · [故障定位](PITFALLS.md)
 
-### 操作
+不要在真实 profile 里先跑 `pnpm update` 再看结果。先审计候选版本、准备隔离副本、保留可用版本与配置，再考虑上线。**本文步骤不是自动部署脚本。**
 
-```powershell
-cd ~/.dsh/profiles/desktop
+## 从 2026-12-07 版迁移
 
-# 升级单个
-pnpm update dsh-union-search
-pnpm update dsh-web-fetch-playwright
+| 历史设计 | 现在的处理 |
+|---|---|
+| 把有试用额度或匿名入口的服务优先放进路由头 | 版本化清单显式禁用其余渠道，另由补丁在通用引擎选择处限制范围 |
+| Playwright 默认抓取，错误结果可能经外部服务改写 | 默认原生 HTTP；选择本地渲染须独立配置。完整可识别的旧转发补丁会退役，不把访问拒绝改成成功 |
+| `postinstall` 自动改写依赖、`postupdate` 占位 | 改为手动检查、应用、还原；不要给旧自动钩子换一个脚本后就当迁移完毕 |
+| 每次应用都保存配置副本 | 默认不拍配置快照。明确需要才选 `--apply --snapshot`，快照**是明文** |
+| 多个外部 MCP 自动启动，运行时下载工具 | 本版只示范 arXiv 与 Context7，均默认禁用；按目的逐一开启，不自动下载安装包，不需要 GitHub 写权限 |
 
-# 或全部
-pnpm update
-```
+### 操作顺序
 
-`pnpm update` 结束时会跑根包的 `postinstall`，补丁自动重打（pnpm 没有 `postupdate` 这个生命周期，那一行是无效的，留着无害）。
-
-### 验证
-
-```powershell
-pnpm patch:search:check
-```
-
-预期：
-```
-═══ DSH 搜索/抓取栈补丁 ═══
-  [CONF] cordis.patch.yml
-           （--check 模式，不快照）
-  [OK  ] union-search-route-head
-           已在位
-  [OK  ] playwright-firecrawl-fallback
-           已在位
-```
-
-### 如果报 FAIL
-
-跳到「场景三」。
-
----
-
-## 场景二：DSH 本体升级
-
-### 会不会影响配置
-
-**不会。** `cordis.patch.yml` 是用户配置层，DSH 本体升级不覆盖它。
-
-### 需要注意
-
-**1. 插件兼容性**
-
-`dsh-union-search` 的 `package.json` 声明了兼容范围：
-
-```json
-"engines": { "dsh": ">=0.1.0-rc.2 <0.3.0-0" }
-```
-
-当前 DSH 是 `0.2.2-rc.5`，在范围内。
-
-如果升到 `0.3.x`，需要：
-```powershell
-pnpm update dsh-union-search
-```
-
-**2. 插件可能改内部结构**
-
-新版本可能改了 `routeEngines()` 或 `fetch()` 的代码，导致补丁锚点失效。
-
-升级后**必做**：
-```powershell
-pnpm patch:search:check
-```
-
-**3. 配置文件可能被插件重写**
-
-6 个插件会写 `cordis.patch.yml`。升级后检查：
-```powershell
-Select-String -Path ~/.dsh/profiles/desktop/cordis.patch.yml -Pattern "web-search-free" -Context 0,5
-```
-
-确认 `name: dsh-union-search` 还在。
-
-### 从快照恢复
+1. **暂停与备份。** 停止待迁移 profile 的 DSH 和包管理器。记录宿主、Node、插件版本，单独保存 `package.json`、锁文件、`cordis.patch.yml`、补丁器和本地定制。记录每份文件来自哪个 profile 与时间点。不要复制登录态或把含密钥的快照放进仓库。
+2. **先解除旧钩子。** 只移除原来调用旧搜索补丁器的 `postinstall` 片段与无用途的 `postupdate`；其他生命周期命令保留。核查脚本和快捷命令实际指向哪个文件。替换同名文件前留存独立备份。别在确认前触发依赖安装。
+3. **按 ID 合并。** 按[快速上手](QUICKSTART.md)合并最小依赖、受控配置和必要的本地脚本。旧有 `name: dsh-free-search` 不会因保留 `id: web-search-free` 就变成新插件；确认最终条目由 `dsh-union-search` 提供。本模板将 `legacyYamlMigrated` 设为 `true`，不自动导入旧 `free-search` YAML；仍须检查有效配置。旧的已启用 MCP 条目、密钥字段、付费代理、扩展档案不会因本仓库更新自动失效。停用这些自动路径，勿改别的应用仍在用的凭据。
+4. **分两步预检。** 核对插件登记清单，再检查已安装代码是否可识别。下例都在仓库根执行，先把占位符换成隔离 profile 目录：
 
 ```powershell
-# 看有哪些快照
-Get-ChildItem ~/.dsh/patches/config-snapshots | Sort-Object Name -Descending
-
-# 恢复最新一份
-$latest = Get-ChildItem ~/.dsh/patches/config-snapshots | Sort-Object Name -Descending | Select-Object -First 1
-Copy-Item $latest.FullName ~/.dsh/profiles/desktop/cordis.patch.yml -Force
+$profileDir = (Resolve-Path -LiteralPath 'C:\YOUR_TEST_PROFILE' -ErrorAction Stop).Path
+$pkg = Join-Path $profileDir 'node_modules\dsh-union-search'
+npm run config:check -- --upstream "$pkg"
+if ($LASTEXITCODE -ne 0) { throw '版本或清单未核准' }
+node patches/apply-search-patches.mjs --profile "$profileDir" --check --strict --json
 ```
 
----
+| 结果 | 决策 |
+|---|---|
+| `ok`；可选 Playwright 未装为 `skip` | 不必重复修改文件；继续看实际配置 |
+| `todo`，且没有 `fail` | 已识别、待应用。确认目标和备份后才进入写入步骤 |
+| `fail`、参数错误、来源不明 | 停止，不自动重试或替换哈希。先核对路径、版本、定制和写锁 |
 
-## 场景三：补丁锚点失效（需要人工改）
+退出码 1 可能是待应用，也可能是失败，不能仅凭退出码自动执行 `--apply`。`--strict` 要求搜索插件在位；选装的 Playwright 一旦存在也须通过校验。`--json` 只改变展示，不改变退出码。
 
-### 判断
+5. **显式应用与复检。** 用[快速上手中的写入步骤](QUICKSTART.md)执行 `--apply --strict`，再 `--check --strict`。支持的旧目标是仓库 `e5fd8c4` 对相应版本生成的完整补丁产物，不是任何带相似注释的文件。更早版本、半打补丁和本地修改都可能被拒绝。保留这些修改，按独立功能逐项审查；需要恢复时先用锁定依赖在干净的测试 profile 重建。
+6. **验证后再切换。** 运行 `npm test`。启动独立 profile，检查激活失败日志、有效 provider、工具列表和允许的引擎。只在权限及费用明确时按[固定题集](benchmark/README.md)做少量对照。出现收费路径、错误页伪成功、未知网络去向或基线功能明显退化就不切换。
+
+## 换插件版本、宿主或允许清单
+
+版本变更不能只改 `package.json`。把候选 npm 包解压到独立审查目录，先看包名、精确版本、入口、发布完整性和变更说明，不执行未审核脚本。
+
+- **搜索**：对照 `ALL_ENGINES`、`BROWSER_TIER_ENGINES`、`effectiveDisabledEngines`、`routeEngines`、`runMultiSearch`、`provider.search`、`runEngineTest`。核对新增渠道、显式选择、设置页测试、缓存、超时、失败重试、凭据读取、网络及费用。上游有新增 ID 时旧禁用清单可能漏项，默认拒绝升级。
+- **抓取**：核对 `http` 是否仍是原生提供器、是否改变登录态处理、出站目标、重定向、正文大小与截断语义。选装渲染还要核对 `backend`、浏览器上下文、挑战重试与换路字段，以及与原生服务的注册顺序。
+- **宿主**：逐项核对 `web`、两个 hosted provider 以及 `web-search-free` 的 ID、bundle、运行时替换规则和插件配置 schema。确认独立平台工具与 MCP 仍符合权限最小化原则。不能从“升级没覆盖配置文件”推导出“配置仍生效”。
+- **补丁**：只在读懂差异后同步调整受审版本、函数、输入与输出指纹、完整迁移和还原测试。不要将未知文件的摘要直接填进已审核表，也不要通过放宽匹配来强打补丁。
+- **策略**：同步审查 `config/zero-cost-policy.json`、`config/policy.mjs`、`config/package.json`、补丁器的准入逻辑、评分器与测试。只在审核之后运行以下命令；第一条会重新生成仓库内的受管 YAML，不会部署。
 
 ```powershell
-pnpm patch:search:check
+npm run config:generate
+if ($LASTEXITCODE -ne 0) { throw '生成失败' }
+git diff -- config/
+npm run config:check
+if ($LASTEXITCODE -ne 0) { throw '模板检查失败' }
+npm test
 ```
 
-输出：
-```
-[FAIL] union-search-route-head
-       锚点未找到（插件版本结构可能变了，需人工核对）
-```
+再用 `--upstream` 指向候选包根目录，不是其 `lib` 或父目录。没有新版本实包验证就保留旧版本，不声称已经支持。
 
-### 修法
+## 回滚与停用
 
-**步骤 1：打开目标文件，找到对应函数**
+**回滚补丁和恢复 profile 是两件事。**
 
-补丁 1 的目标：
-```powershell
-Select-String -Path ~/.dsh/profiles/desktop/node_modules/dsh-union-search/lib/index.js `
-  -Pattern "routeEngines|routeHead" -Context 0,20
-```
+- 只撤销本版搜索代码：停用相关工具，保留禁用清单，确认已记录原件并且没有进程在写。运行 `node patches/apply-search-patches.mjs --profile "$profileDir" --revert --strict`。它使用配对的原件，不选择“最新备份”；**不会重新装回旧 Firecrawl 转发和旧计费顺序**。回到上游后失去代码层的四引擎限制，此时 `--check` 提示待应用是正常的。不要放开路由或直接恢复线上流量。
+- 恢复整个 profile：回到预先验证的依赖、锁文件、上次可用配置与自有脚本组合。核对备份来源和差异，优先用干净副本验证。若历史版本有付费回退，维持工具关闭，先修正配置再启用。
+- 可选 `--snapshot` 仅与 `--apply` 同用，记录的是**当时的配置**，不是迁移前全量备份。`<profile>/.dsh-search-patches/config-snapshots/` 可能含凭据。仅本机受限保存，禁止上传。`backups/` 中的代码备份亦不应随意执行。
+- 停用时只处理本项目拥有的脚本、依赖和条目，不整目录删除共享的 `patches` 或 `mcp-servers`。尤其不要在删除搜索插件时同时移除宿主计费禁用项；先核对替代方案，无法确认就停用网页工具。
 
-补丁 2 的目标：
-```powershell
-Select-String -Path ~/.dsh/profiles/desktop/node_modules/dsh-web-fetch-playwright/lib/index.js `
-  -Pattern "async fetch\(request" -Context 0,40
-```
-
-**步骤 2：读出当前代码结构**
-
-比如补丁 1，新版本可能变成：
-
-```js
-const routeHead = isCJK(query) ? [
-    "bing",
-    "so360"
-] : [
-    "bing",
-    "exa"
-];
-```
-
-**步骤 3：更新 `apply-search-patches.mjs` 里的 `find`**
-
-打开 `~/.dsh/patches/apply-search-patches.mjs`，找到对应补丁：
-
-```js
-{
-    id: "union-search-route-head",
-    // ...
-    find: `...旧的代码...`,      // ← 改成新版本的实际代码
-    replace: `...目标代码...`,   // ← 保持目标逻辑不变
-}
-```
-
-**注意缩进**：`find` / `replace` 用 `\t` 表示 Tab，必须与源码完全一致。
-
-**步骤 4：验证**
-
-```powershell
-pnpm patch:search:check   # 应该变 [TODO]
-pnpm patch:search         # 实际打上
-pnpm patch:search:check   # 应该变 [OK]
-```
-
-### 补丁 2 是多段的
-
-如果只有某一段失效，只需改那一段的 `find`：
-
-```js
-{
-    id: "playwright-firecrawl-fallback",
-    steps: [
-        { marker: "async function firecrawlFallbackFetch", find: "...", replace: "..." },  // 第 1 段
-        { marker: "result?.statusCode >= 400", find: "...", replace: "..." },              // 第 2 段
-        { marker: "await firecrawlFallbackFetch(url", find: "...", replace: "..." },       // 第 3 段
-    ],
-}
-```
-
-### 如果新版本已经内置了这些功能
-
-检查插件 CHANGELOG：
-
-```powershell
-Get-Content ~/.dsh/profiles/desktop/node_modules/dsh-union-search/CHANGELOG.md | Select-Object -First 100
-```
-
-如果新版本已经：
-- 把 `firecrawl` / `keenable` 提到路由头前面 → 删掉补丁 1
-- 内置了 Firecrawl 兜底 → 删掉补丁 2
-
-删补丁就是删 `PATCHES` 数组里对应的对象。
-
----
-
-## 场景四：想加新的搜索引擎
-
-### 前提
-
-`dsh-union-search` 已支持 68 个引擎。先确认你要的引擎不在里面：
-
-```powershell
-Select-String -Path ~/.dsh/profiles/desktop/node_modules/dsh-union-search/lib/index.js `
-  -Pattern "ALL_ENGINES\s*=" -Context 0,5
-```
-
-### 加引擎的步骤
-
-**1. 写引擎实现**
-
-在 `node_modules/dsh-union-search/lib/engines/` 加文件，参照现有引擎的结构：
-
-```js
-// lib/engines/your-engine.js
-export async function searchYourEngine(query, options) {
-    const url = `https://api.example.com/search?q=${encodeURIComponent(query)}`;
-    const res = await fetch(url, {
-        headers: { "user-agent": "..." },
-        signal: AbortSignal.timeout(15000)
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    return (data.results ?? []).map(r => ({
-        title: r.title,
-        url: r.link,
-        snippet: r.description,
-        score: r.relevance,       // 有就透传，用于融合排序
-    }));
-}
-```
-
-**2. 注册到 ALL_ENGINES**
-
-在 `lib/index.js` 里加。
-
-**3. 加到路由头（可选）**
-
-如果你希望它被自动路由选中，加到 `routeHead` 数组。但这需要改源码——**补丁器可以帮你**：
-
-在 `apply-search-patches.mjs` 的补丁 1 的 `replace` 里加上你的引擎。
-
-**注意**：加引擎会改变补丁 1 的 `replace`，需要同步更新 `marker`。
-
-### 更简单的方式
-
-不改源码，直接在配置里指定引擎：
-
-```yaml
-- id: web-search-free
-  name: dsh-union-search
-  config:
-    provider: your-engine-id
-```
-
-或在 `multi_search` 调用时显式指定：
-
-```
-multi_search query="..." engines=["your-engine-id", "firecrawl"]
-```
-
----
-
-## 场景五：想加新的 MCP
-
-### 步骤
-
-**1. 确定启动方式**
-
-三种：
-- `npx` 包 → 用绝对路径 `D:\Nodejs\npx.cmd`
-- 本地包 → 用 `D:\Nodejs\node.exe` + 包的入口文件路径
-- HTTP 服务 → 直接给 url
-
-**2. 先手动测试能否启动**
-
-stdio 类型：
-```powershell
-$psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = "D:\Nodejs\node.exe"
-$psi.Arguments = '"C:\path\to\server.js"'
-$psi.RedirectStandardInput = $true
-$psi.RedirectStandardOutput = $true
-$psi.RedirectStandardError = $true
-$psi.UseShellExecute = $false
-$p = [System.Diagnostics.Process]::Start($psi)
-$p.StandardInput.WriteLine('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}')
-$p.StandardInput.Flush()
-Start-Sleep -Seconds 5
-$p.StandardOutput.ReadToEnd()
-$p.StandardError.ReadToEnd()
-$p.Kill()
-```
-
-http 类型：
-```powershell
-$body = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}'
-Invoke-WebRequest -Uri "https://your-mcp-endpoint/mcp" -Method Post `
-  -Headers @{"Content-Type"="application/json";"Accept"="application/json, text/event-stream"} `
-  -Body $body -UseBasicParsing
-```
-
-**3. 追加到 cordis.patch.yml 末尾**
-
-```yaml
-- insert:
-    - id: your-mcp-bridge
-      name: "@deepseek-ai/dsh-mcp-client"
-      disabled: false
-      config:
-        serverName: your-name
-        transport: stdio
-        command: D:\Nodejs\node.exe
-        args: [ 'C:\path\to\server.js' ]
-        toolCallTimeoutMs: 60000
-        failOnStartupError: false
-        reconnect: { enabled: true, initialDelayMs: 1000, maxDelayMs: 30000, maxAttempts: 5 }
-```
-
-**注意**：
-- Windows 路径用**单引号**
-- `command` 用**绝对路径**
-- 每条写成独立的顶层 `- insert:`
-
-**4. 验证 YAML**
-
-```powershell
-node -e "const yaml=require('js-yaml');const fs=require('fs');try{yaml.load(fs.readFileSync(process.env.USERPROFILE+'/.dsh/profiles/desktop/cordis.patch.yml','utf8'));console.log('OK')}catch(e){console.log('FAIL:',e.message)}"
-```
-
-**5. 重启 DSH，检查进程**
-
-```powershell
-Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match "your-name" } | Select-Object ProcessId,CommandLine
-```
-
----
-
-## 场景六：想换成付费方案
-
-### 能补上什么
-
-| 缺失项 | 付费方案 | 成本 |
-|---|---|---|
-| 权威性评分 `authority` | DeepSeek Search API | 5 元/1000 次 |
-| 长摘要 600~800 字 | 同上 | 同上 |
-| 百度稳定索引 | 百度千帆 | 免费 50 次/日 |
-| Google 稳定索引 | Google CSE | $5/1000 次，100 次/日免费 |
-| 稳定性 | 各家的正式 key | 各家定价 |
-
-### 怎么加
-
-**DeepSeek Search API**（推荐，性价比最高）：
-
-1. 充值到 https://platform.deepseek.com/
-2. 确认 `DEEPSEEK_API_KEY` 在 `~/.dsh/.credentials.yaml`
-3. 在配置里启用引擎：
-
-```yaml
-- id: web-search-free
-  name: dsh-union-search
-  config:
-    provider: multi
-    # 不要加到 disabledEngines
-```
-
-4. 把 `deepseek-tools` 加到路由头（需改补丁 1 的 `replace`）：
-
-```js
-const routeHead = isCJK ? [
-    "deepseek-tools",    // ← 加这里
-    "firecrawl",
-    ...
-] : [
-    "deepseek-tools",
-    "firecrawl",
-    ...
-];
-```
-
-**重要**：`deepseek-tools` 和 `deepseek-official` 共用同一个 key，同时用会双倍计费。插件有 `dedupeSameBilling` 机制会自动去重。
-
-### 百度千帆
-
-1. 注册 https://qianfan.cloud.baidu.com/ 拿 key
-2. 存到 `~/.dsh/.credentials.yaml`：`BAIDU_API_KEY: ...`
-3. 从 `disabledEngines` 移除 `baidu`（如果有）
-4. 路由头已经包含 `baidu`
-
-### Google CSE
-
-1. 拿 API key 和 cx（搜索引擎 ID）
-2. 配置：
-
-```yaml
-- id: web-search-free
-  name: dsh-union-search
-  config:
-    googleCseApiKey: YOUR_KEY
-    googleCseId: YOUR_CX
-```
-
----
-
-## 场景七：想降级 / 回滚
-
-### 降级插件版本
-
-```powershell
-cd ~/.dsh/profiles/desktop
-pnpm add dsh-union-search@0.41.1 --save-exact
-pnpm patch:search:check
-```
-
-补丁锚点可能失效，看「场景三」。
-
-### 恢复配置
-
-```powershell
-# 从快照
-$latest = Get-ChildItem ~/.dsh/patches/config-snapshots | Sort-Object Name -Descending | Select-Object -First 1
-Copy-Item $latest.FullName ~/.dsh/profiles/desktop/cordis.patch.yml -Force
-```
-
-### 完全卸载这套东西
-
-```powershell
-cd ~/.dsh/profiles/desktop
-
-# 移除插件
-pnpm remove dsh-union-search dsh-browser-cdp
-
-# 移除自定义代码
-Remove-Item ~/.dsh/patches -Recurse -Force
-Remove-Item ~/.dsh/mcp-servers -Recurse -Force
-
-# 清理配置（手动编辑 cordis.patch.yml）
-# 删掉 web-search-free 条目
-# 删掉三个 - insert: MCP 块
-# 把 web.fetchProvider 改回 http
-
-# 清理 package.json 的 scripts
-```
-
-**注意**：删掉后 `web_search` 会退回 DSH 默认的 `deepseek-official`，需要 `DEEPSEEK_API_KEY` 有余额。
-
----
-
-## 升级检查清单
-
-每次升级后逐项确认：
-
-- [ ] `pnpm patch:search:check` 两个 `[OK]`
-- [ ] `cordis.patch.yml` 里 `web-search-free` 的 `name` 还是 `dsh-union-search`
-- [ ] `web` 条目的 `fetchProvider` 还是 `playwright`
-- [ ] 四个 MCP 都启动了（`Get-CimInstance Win32_Process`）
-- [ ] 跑一次 `multi_search`，看 `enginesUsed` 有 3 个引擎
-- [ ] 跑一次 `web_fetch` 知乎，看是否 200
-- [ ] 跑一次 `arxiv_search`，看是否返回论文
+**交接记录**：附上实际版本、受改条目、离线命令与退出码、是否真的在宿主跑过、样本及失败项、回滚来源和未确认的费用/网络路径。不要附完整 profile 或日志。

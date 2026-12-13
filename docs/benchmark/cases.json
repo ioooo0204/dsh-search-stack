@@ -1,0 +1,55 @@
+{
+  "search": [
+    {
+      "id": "mdn-zh",
+      "query": "MDN 跨源资源共享 CORS 预检请求",
+      "accept": [
+        "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Guides/CORS",
+        "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/CORS"
+      ]
+    },
+    {
+      "id": "rust-en",
+      "query": "Rust Book What is Ownership moves",
+      "accept": [
+        "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+        "https://doc.rust-lang.org/stable/book/ch04-01-what-is-ownership.html"
+      ]
+    },
+    {
+      "id": "arxiv-zh",
+      "query": "arXiv API 使用条款 速率限制 Terms of Use",
+      "accept": [
+        "https://info.arxiv.org/help/api/tou.html"
+      ]
+    },
+    {
+      "id": "rfc-en",
+      "query": "RFC 6585 HTTP status code 429 Retry-After",
+      "accept": [
+        "https://www.rfc-editor.org/rfc/rfc6585",
+        "https://www.rfc-editor.org/rfc/rfc6585.html",
+        "https://www.rfc-editor.org/rfc/rfc6585.txt",
+        "https://datatracker.ietf.org/doc/html/rfc6585"
+      ]
+    }
+  ],
+  "fetch": [
+    {
+      "id": "html",
+      "url": "https://info.arxiv.org/help/api/tou.html",
+      "check": [
+        "Rate limits",
+        "single connection"
+      ]
+    },
+    {
+      "id": "text",
+      "url": "https://www.rfc-editor.org/rfc/rfc9309.txt",
+      "check": [
+        "Robots Exclusion Protocol",
+        "Authors’ Addresses（末尾作者信息，不只是目录）"
+      ]
+    }
+  ]
+}

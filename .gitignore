@@ -20,3 +20,12 @@ desktop.ini
 .idea/
 *.swp
 *~
+
+# 本地安装、上游审计临时目录与补丁备份（可能含私人配置）
+node_modules/
+.work-upstream/
+.dsh-search-patches/
+config-snapshots/
+*.bak-autopatch-*
+*.local.json
+patches/.test-dsh-*/

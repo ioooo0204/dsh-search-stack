@@ -1,0 +1,171 @@
+{
+  "search": [
+    {
+      "id": "mdn-zh",
+      "lang": "zh",
+      "query": "MDN 跨源资源共享 CORS 预检请求",
+      "accept": [
+        "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Guides/CORS",
+        "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/CORS"
+      ]
+    },
+    {
+      "id": "arxiv-zh",
+      "lang": "zh",
+      "query": "arXiv API 使用条款 速率限制 Terms of Use",
+      "accept": [
+        "https://info.arxiv.org/help/api/tou.html"
+      ]
+    },
+    {
+      "id": "python-zh",
+      "lang": "zh",
+      "query": "Python 教程 列表作为队列 为什么要用 collections.deque",
+      "accept": [
+        "https://docs.python.org/zh-cn/3/tutorial/datastructures.html"
+      ]
+    },
+    {
+      "id": "k8s-zh",
+      "lang": "zh",
+      "query": "Kubernetes 文档 Pod 就绪探针和存活探针有什么区别",
+      "accept": [
+        "https://kubernetes.io/zh-cn/docs/concepts/workloads/pods/probes/"
+      ]
+    },
+    {
+      "id": "git-zh",
+      "lang": "zh",
+      "query": "Git 官方中文手册 查看提交历史 git log 如何限制输出长度",
+      "accept": [
+        "https://git-scm.com/book/zh/v2/Git-基础-查看提交历史"
+      ]
+    },
+    {
+      "id": "js-zh",
+      "lang": "zh",
+      "query": "JavaScript Promise.all 空数组返回什么 MDN",
+      "accept": [
+        "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
+      ]
+    },
+    {
+      "id": "postgres-zh",
+      "lang": "zh",
+      "query": "PostgreSQL 官方文档 EXPLAIN ANALYZE 执行计划如何看实际耗时",
+      "accept": [
+        "https://www.postgresql.org/docs/current/using-explain.html"
+      ]
+    },
+    {
+      "id": "rust-en",
+      "lang": "en",
+      "query": "Rust Book What is Ownership moves",
+      "accept": [
+        "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+        "https://doc.rust-lang.org/stable/book/ch04-01-what-is-ownership.html"
+      ]
+    },
+    {
+      "id": "rfc-en",
+      "lang": "en",
+      "query": "RFC 6585 HTTP status code 429 Retry-After",
+      "accept": [
+        "https://www.rfc-editor.org/rfc/rfc6585",
+        "https://www.rfc-editor.org/rfc/rfc6585.html",
+        "https://www.rfc-editor.org/rfc/rfc6585.txt",
+        "https://datatracker.ietf.org/doc/html/rfc6585"
+      ]
+    },
+    {
+      "id": "sqlite-en",
+      "lang": "en",
+      "query": "SQLite query planner covering indexes sorting by index",
+      "accept": [
+        "https://www.sqlite.org/queryplanner.html",
+        "https://sqlite.org/queryplanner.html"
+      ]
+    },
+    {
+      "id": "go-en",
+      "lang": "en",
+      "query": "Go language specification order of evaluation receive operations",
+      "accept": [
+        "https://go.dev/ref/spec"
+      ]
+    },
+    {
+      "id": "node-en",
+      "lang": "en",
+      "query": "Node.js streams readable highWaterMark buffering threshold not a limit",
+      "accept": [
+        "https://nodejs.org/api/stream.html"
+      ]
+    },
+    {
+      "id": "ts-en",
+      "lang": "en",
+      "query": "TypeScript handbook narrowing discriminated unions never exhaustiveness",
+      "accept": [
+        "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+      ]
+    },
+    {
+      "id": "w3c-en",
+      "lang": "en",
+      "query": "W3C WCAG 2.2 focus not obscured minimum criterion",
+      "accept": [
+        "https://www.w3.org/TR/WCAG22/"
+      ]
+    },
+    {
+      "id": "py-ja",
+      "lang": "ja",
+      "query": "Python 公式ドキュメント 辞書を反復処理するときに items を使うには",
+      "accept": [
+        "https://docs.python.org/ja/3/tutorial/datastructures.html"
+      ]
+    },
+    {
+      "id": "css-ja",
+      "lang": "ja",
+      "query": "MDN CSS グリッドレイアウトの基本概念 グリッドトラック",
+      "accept": [
+        "https://developer.mozilla.org/ja/docs/Web/CSS/Guides/Grid_layout/Basic_concepts"
+      ]
+    },
+    {
+      "id": "k8s-ja",
+      "lang": "ja",
+      "query": "Kubernetes 日本語ドキュメント ラベル セレクター 集合ベースの要件",
+      "accept": [
+        "https://kubernetes.io/ja/docs/concepts/overview/working-with-objects/labels/"
+      ]
+    },
+    {
+      "id": "git-ja",
+      "lang": "ja",
+      "query": "Git ブック 日本語 ブランチの作成と切り替え HEAD",
+      "accept": [
+        "https://git-scm.com/book/ja/v2/Git-のブランチ機能-ブランチとは"
+      ]
+    },
+    {
+      "id": "dotnet-ja",
+      "lang": "ja",
+      "query": "C# 非同期プログラミング await 朝食の例 Microsoft Learn",
+      "accept": [
+        "https://learn.microsoft.com/ja-jp/dotnet/csharp/asynchronous-programming/"
+      ]
+    },
+    {
+      "id": "vue-ja",
+      "lang": "ja",
+      "query": "Vue 公式ガイド 算出プロパティのキャッシュとメソッドの違い",
+      "accept": [
+        "https://ja.vuejs.org/guide/essentials/computed.html",
+        "https://ja.vuejs.org/guide/essentials/computed"
+      ]
+    }
+  ]
+}

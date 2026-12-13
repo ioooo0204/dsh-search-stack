@@ -1,0 +1,17 @@
+# 可选：仅在装了 dsh-web-fetch-playwright@0.2.23 并注册对应 bundle 后手动合并。
+# 将 fetchProvider 更新到原 web 条目、保留其他 web 字段；不要追加第二个同 ID 条目。
+# bundle 顺序：dsh-web-fetch-playwright 在 dsh-union-search 前。
+# 只手动渲染已知可信、允许访问的公开 URL。遇到登录、拒绝、限流或挑战就停止。
+# 浏览器上下文隔离不是网络隔离；不得把此配置暴露为可访问任意 URL 的共享抓取服务。
+- id: web
+  config:
+    searchProvider: ddg
+    fetchProvider: playwright
+- id: web-fetch-playwright
+  config:
+    backend: local
+    shareBrowserContext: false
+    contextIsolationScope: session
+    maxConcurrency: 2
+    challengeRetries: 0
+    challengeHttpFallback: false
