@@ -39,6 +39,27 @@ export function migrate(source, parse) {
   return updated
 }
 
+export function standaloneOverlay(source,YAML,overlay){
+  const doc=YAML.parseDocument(source)
+  requireOk(!doc.errors.length,'Invalid YAML')
+  if(!doc.contents)doc.contents=doc.createNode([])
+  const rows=doc.toJS()
+  requireOk(Array.isArray(rows) && !source.includes('local-research'),'Unexpected existing configuration')
+  const entries=YAML.parse(overlay)
+  for(const entry of entries){
+    const matches=entry.id?rows.filter(r=>r.id===entry.id):[]
+    requireOk(matches.length<=1,'Duplicate provider')
+    if(!matches.length){doc.add(entry);continue}
+    const i=rows.indexOf(matches[0])
+    if(entry.config){
+      for(const [k,v] of Object.entries(entry.config))doc.setIn([i,'config',k],v)
+    }else doc.setIn([i,'disabled'],entry.disabled)
+  }
+  const output=doc.toString()
+  requireOk(isDeepStrictEqual(doc.toJS(),YAML.parse(output)),'Overlay mismatch')
+  return output
+}
+
 function main() {
   const {values:v}=parseArgs({options:{profile:{type:'string'},runtime:{type:'string'},
     apply:{type:'boolean'},rollback:{type:'string'},catalog:{type:'string'}}})
@@ -63,7 +84,8 @@ function main() {
     return
   }
   requireOk(!existsSync(root),'Installation already exists')
-  requireOk(diagnose(profile,v.runtime).ok,'Baseline disk checks failed')
+  const standalone=!JSON.parse(read(join(profile,'package.json'))).dependencies?.['dsh-union-search']
+  requireOk(diagnose(profile,v.runtime,{standalone}).ok,'Baseline disk checks failed')
   const req=createRequire(resolve(v.runtime,'package.json'))
   const YAML=req('yaml')
   const parse=text=>{
@@ -71,8 +93,8 @@ function main() {
     requireOk(!doc.errors.length,'Invalid YAML')
     return doc.toJS()
   }
-  const original=read(yaml)
-  const updated=migrate(original,parse)
+  const original=existsSync(yaml)?read(yaml):'[]\n'
+  const updated=standalone?standaloneOverlay(original,YAML,read(join(repo,'research/overlay.yml'))):migrate(original,parse)
   const catalog=resolve(v.catalog??'catalog.local.json')
   const data=JSON.parse(read(catalog))
   requireOk(makeIndex(data.items).size>=5,'Insufficient documentation index')
@@ -93,7 +115,7 @@ function main() {
   copyFileSync(catalog,join(staging,'data/catalog.local.json'))
   const pin={digest:digest(staging),host:'0.3.0-rc.2',dependencies:expected}
   writeFileSync(join(staging,'data/install.json'),JSON.stringify(pin))
-  requireOk(read(yaml)===original,'Concurrent edit, aborted')
+  requireOk((existsSync(yaml)?read(yaml):'[]\n')===original,'Concurrent edit, aborted')
   renameSync(staging,root)
   try {commit(updated)} catch(e){renameSync(root,staging);throw e}
   console.log('Installed. Backup',backup)

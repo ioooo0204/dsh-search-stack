@@ -10,7 +10,7 @@ import { run } from '../patches/apply-search-patches.mjs'
 const manifest = dir => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8').replace(/^\uFEFF/, ''))
 
 // Do not load the desktop's JS, environment, YAML or account data for a disk check.
-export function diagnose(profile, runtime) {
+export function diagnose(profile, runtime, {standalone=false}={}) {
   const checks = {}
   function check(key, test) {
     try { checks[key] = test() === true } catch { checks[key] = false }
@@ -21,6 +21,10 @@ export function diagnose(profile, runtime) {
       return pkg.name === '@deepseek-ai/' + id && pkg.version === policy.hostVersion
     })
   }
+  const root = join(profile, 'local-research')
+  const independent=standalone || existsSync(root)
+  let patch={results:[]}
+  if(!independent){
   const name = policy.searchPackage
   const plugin = join(profile, 'node_modules', name)
   check('profilePin', () => {
@@ -35,16 +39,18 @@ export function diagnose(profile, runtime) {
     verifyPackage(policy, plugin)
     return true
   })
-  const patch = run({ profile, action: 'check', strict: true })
+  patch = run({ profile, action: 'check', strict: true })
   check('patchAndBackup', () => patch.ok)
-  const root = join(profile, 'local-research')
+  }
+  if(independent){
+    check('researchDependencies', () => Object.entries(manifest(fileURLToPath(new URL('../research/', import.meta.url))).dependencies).every(([name, version]) =>
+      manifest(profile).dependencies?.[name]===version && manifest(join(profile, 'node_modules', name)).version === version))
+  }
   if (existsSync(root)) {
     check('installedFiles', () => {
       const pin = JSON.parse(readFileSync(join(root, 'data/install.json'), 'utf8'))
       return pin.digest === digest(root) && pin.host === policy.hostVersion
     })
-    check('researchDependencies', () => Object.entries(manifest(fileURLToPath(new URL('../research/', import.meta.url))).dependencies).every(([name, version]) =>
-      manifest(join(profile, 'node_modules', name)).version === version))
     check('currentSource', () => [...files.map(f=>'research/'+f),'mcp/arxiv-mcp.mjs'].every(f =>
       readFileSync(join(root, f),'utf8').replaceAll('\r\n','\n') ===
       readFileSync(new URL('../'+f,import.meta.url),'utf8').replaceAll('\r\n','\n')))

@@ -1,6 +1,6 @@
 # Local Research · 独立检索与正文读取
 
-这是运行在 DSH 宿主内的本地插件，接管 `web_search` 和 `web_fetch`。本机验证的组合是 DSH 0.3.0-rc.2、Node 26、[依赖清单](package.json)。检索代码不加载 Union Search。原插件保留在磁盘并停用，可回退。原插件专有的引擎管理、视频搜索、浏览器搜索及高级抓取界面不属于新插件。
+这是运行在 DSH 宿主内的本地插件，接管 `web_search` 和 `web_fetch`。本机验证的组合是 DSH 0.3.0-rc.2、Node 26、[依赖清单](package.json)。安装、检索、升级与版本回退均可独立于 Union Search 和 dsh-web-fetch-playwright 运行。原插件专有的引擎管理、视频搜索、浏览器搜索及高级抓取界面不属于新插件。
 
 ## 常用入口
 
@@ -56,14 +56,16 @@ node research/benchmark.mjs catalog.local.json
 node research/cli.mjs search "Python 异常处理" --profile "$p" --engines docs
 ```
 
-[安装脚本](install.mjs) 专用于由旧 HTTP 基线迁移的 profile。检查已有插件和工具配置，保留无关设置。裸参数只检查，写入需要 --apply。已安装的机器无需重复安装。
+[安装脚本](install.mjs) 支持全新 DSH profile 和旧 HTTP 基线迁移。全新安装先在配置目录用宿主的 pnpm 添加直接依赖，再从仓库根目录建库和安装。playwright-core 是渲染库，不是市场插件。已安装的机器无需重复安装。
 
 ```powershell
+pnpm --dir "$p" add --save-exact cheerio@1.2.0 unpdf@2.2.3 playwright-core@1.65.2
+node research/catalog.mjs catalog.local.json "$p"
 node research/install.mjs --profile "$p" --runtime "$d"
 node research/install.mjs --profile "$p" --runtime "$d" --apply
 ```
 
-更新目录时先在仓库生成候选并验证。更新脚本对比覆盖规模、宿主、依赖和原安装指纹，切换前保留旧目录及统计。恢复版本用 `--restore research-release-时间戳` 代替 `--catalog`。恢复最初的 Union 基线用 install 的 --rollback 和备份完整路径。如果用户配置已变，回滚会拒绝覆盖。
+已有模型时，仅更新代码可执行 `node research/update.mjs --profile "$p" --runtime "$d"`，默认复用已安装的索引与模型。每次更新自动保留上一版。恢复 Local Research 版本时追加 `--restore research-release-时间戳`。两种操作默认预检，关闭桌面版后加 `--apply` 执行。恢复旧版本也会恢复当时的资料库。原安装配置备份只适用于完全撤销安装，已卸载旧插件后不要恢复其配置。
 
 ```powershell
 $py = (Get-Command python.exe).Source
@@ -75,8 +77,6 @@ node research/benchmark.mjs .research/catalog.local.json
 & $py -I -B -X utf8 research/worker-check.py .research
 node research/update.mjs --profile "$p" --runtime "$d" --catalog .research/catalog.local.json --python "$py"
 # 确认后给上一行加 --apply，切换后重启并重新验收。
-node research/install.mjs --profile "$p" --rollback "$p\research-backup-实际时间戳"
-# 确认需要回到旧基线才给上一行加 --apply。
 ```
 
 本机测试使用 Python 3.14。初次迁移只安装基础目录功能，模型和向量在执行 update 后生效。下载的检索模型按文件大小与 SHA-256 校验。多语言 E5 用于目录召回和资料库，英文资料库查询还会融合 BGE 与 BM25，英文外部候选使用 MiniLM 重排。模型在本地按需加载，工作进程闲置两分钟后退出。模型不可用时基础目录仍可检索，OCR 与资料库需要本地工作进程。

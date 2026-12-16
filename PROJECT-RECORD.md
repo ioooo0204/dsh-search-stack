@@ -1,5 +1,9 @@
 # DSH 搜索栈项目记录
 
+## 2026-12-16 独立安装与维护
+
+桌面配置已卸载 dsh-union-search 和 dsh-web-fetch-playwright，显式固定 cheerio、unpdf 和 playwright-core。无旧插件的隔离环境实测安装、升级、恢复成功。桌面重启后 9 项磁盘检查、9 项运行检查通过。以后使用 [Local Research 更新与回退](research/README.md)，下文旧插件的记录只供历史参考。
+
 这份文件保留**决策、版本、历史问题和验证证据**，不是可以照搬的运行配置。当前入口是 [README](README.md)；安装与回滚分别看[快速上手](docs/QUICKSTART.md)和[升级指南](docs/UPGRADE.md)。
 
 ## 2026-12-16 检索扩充与桌面验收

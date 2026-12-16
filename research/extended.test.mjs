@@ -6,6 +6,33 @@ import {createReader} from './reader.mjs'
 import {choose,feedTerms} from './search.mjs'
 import {analyze,rank} from './rank.mjs'
 import {gradeResearch} from '../verify/profile.mjs'
+import {diagnose} from '../verify/doctor.mjs'
+import {mkdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+
+test('independent preflight needs pinned direct libraries but no market plugins',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'research-standalone-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const pkg=(name,value)=>{
+    const folder=name?join(dir,'node_modules',name):dir
+    mkdirSync(folder,{recursive:true})
+    writeFileSync(join(folder,'package.json'),JSON.stringify(value))
+  }
+  for(const id of ['dsh','dsh-base','dsh-web','dsh-tool-web','dsh-web-fetch-http','dsh-settings']){
+    const name='@deepseek-ai/'+id
+    pkg(name,{name,version:'0.3.0-rc.2'})
+  }
+  const dependencies={cheerio:'1.2.0',unpdf:'2.2.3','playwright-core':'1.65.2'}
+  for(const [name,version] of Object.entries(dependencies))pkg(name,{name,version})
+  pkg('',{dependencies})
+  const check=()=>diagnose(dir,dir,{standalone:true})
+  assert.equal(check().ok,true)
+  assert.deepEqual(check().patches,[])
+  delete dependencies.unpdf
+  pkg('',{dependencies})
+  assert.equal(check().ok,false)
+})
 
 test('explicit official requests retain sections of a manual while broad searches diversify',()=>{
   const docs=[1,2,3].map(i=>({title:'runtime',url:'https://example.org/'+i,relevance:5}))

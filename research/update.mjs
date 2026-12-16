@@ -35,8 +35,8 @@ function main(){
     requireOk(realpathSync.native(dir)===dir && digest(dir)===json(join(dir,'data/install.json')).digest,'Invalid release')
     if(v.apply) switchRelease(profile,dir,backup)
   }else{
-    const catalog=resolve(v.catalog??'catalog.local.json')
-    const assets=resolve(v.assets??'.research')
+    const assets=resolve(v.assets??(v.catalog?'.research':join(root,'data')))
+    const catalog=resolve(v.catalog??join(assets,'catalog.local.json'))
     const python=realpathSync.native(v.python??pin.python)
     verifyModel(join(assets,'models'))
     const info=JSON.parse(execFileSync(python,['-I','-B','-c',
