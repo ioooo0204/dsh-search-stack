@@ -27,7 +27,7 @@ $LASTEXITCODE
 
 ### 升级后只读检查
 
-在仓库根目录运行 [doctor](doctor.mjs)，传入目标 profile 和桌面安装的 resources/app/dsh 两个目录。已安装 Local Research 时检查 6 个宿主包、直接依赖、安装指纹和源码一致性。只有旧方案才检查旧插件及补丁。检查通过返回 0，发现偏差返回 1，参数错误返回 2。不会执行插件或读取账单。
+在仓库根目录运行 [doctor](doctor.mjs)，传入目标 profile 和桌面安装的 resources/app/dsh 两个目录。已安装 Local Research 时检查 7 个宿主包、网页组件版本一致性、直接依赖、安装指纹和源码一致性。versionChanged 表示磁盘版本与测试基准不同，需另查运行状态。只有旧方案才检查旧插件及补丁。检查通过返回 0，发现偏差返回 1，参数错误返回 2。不会执行插件或读取账单。
 
 ```powershell
 npm.cmd run doctor -- --profile "$HOME\.dsh\profiles\desktop" --runtime "D:\deepseek\resources\app\dsh"

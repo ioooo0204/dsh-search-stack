@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {sampleHealth} from './audit.mjs'
+import {sampleHealth,requireInterfaces,probe} from './audit.mjs'
 import {deepResearch} from './evidence.mjs'
 import {createReader} from './reader.mjs'
 import {choose,feedTerms} from './search.mjs'
@@ -19,19 +19,52 @@ test('independent preflight needs pinned direct libraries but no market plugins'
     mkdirSync(folder,{recursive:true})
     writeFileSync(join(folder,'package.json'),JSON.stringify(value))
   }
-  for(const id of ['dsh','dsh-base','dsh-web','dsh-tool-web','dsh-web-fetch-http','dsh-settings']){
+  const host=version=>{for(const id of ['dsh','dsh-base','dsh-web','dsh-tool-web','dsh-web-fetch-http','dsh-settings','dsh-tools']){
     const name='@deepseek-ai/'+id
-    pkg(name,{name,version:'0.3.0-rc.2'})
-  }
+    pkg(name,{name,version})
+  }}
+  host('0.3.0-rc.2')
   const dependencies={cheerio:'1.2.0',unpdf:'2.2.3','playwright-core':'1.65.2'}
   for(const [name,version] of Object.entries(dependencies))pkg(name,{name,version})
   pkg('',{dependencies})
   const check=()=>diagnose(dir,dir,{standalone:true})
   assert.equal(check().ok,true)
   assert.deepEqual(check().patches,[])
+  host('0.4.1')
+  assert.equal(check().ok,true)
+  assert.equal(check().versionChanged,true)
+  const name='@deepseek-ai/dsh-tool-web'
+  pkg(name,{name,version:'0.3.0-rc.2'})
+  assert.equal(check().checks.webPackageSet,false)
+  host('broken')
+  assert.equal(check().ok,false)
+  host('0.4.1')
   delete dependencies.unpdf
   pkg('',{dependencies})
   assert.equal(check().ok,false)
+})
+
+test('missing host interfaces have actionable names',()=>{
+  assert.throws(()=>requireInterfaces({web:{},tools:{}}),/web.registerSearchProvider.*tools.register/)
+})
+
+test('version drift probes local search and rejects incompatible output',async()=>{
+  const report=()=>({ok:true,checks:{tools:true,search:true}})
+  const ctx={tools:{get:()=>({execute:()=>({content:'{"entries":200}'})})},web:{
+    search:({engines})=>engines.join()==='docs'?{sources:[{url:'https://www.rfc-editor.org/rfc/rfc9110.html'}]}:null
+  }}
+  const good=report()
+  await probe(ctx,good,true)
+  assert.equal(good.ok,true)
+  ctx.web.search=()=>({sources:[]})
+  const bad=report()
+  await probe(ctx,bad,true)
+  assert.equal(bad.ok,false)
+  assert.equal(bad.checks.search,false)
+  ctx.tools.get=()=>({execute:()=>({content:'invalid'})})
+  const broken=report()
+  await probe(ctx,broken,false)
+  assert.equal(broken.checks.tools,false)
 })
 
 test('explicit official requests retain sections of a manual while broad searches diversify',()=>{

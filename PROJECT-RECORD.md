@@ -1,5 +1,9 @@
 # DSH 搜索栈项目记录
 
+## 2026-12-16 宿主升级兼容检查
+
+Local Research 的安装与更新预检允许宿主版本变化，旧版 Union 基线仍按原版本验收。增加静态宿主包一致性、运行接口、状态工具和升级后离线查询检查。模拟版本变化、混装、接口缺失及返回值异常，实际桌面环境仍为 0.3.0-rc.2。见[维护指南](research/README.md)。
+
 ## 2026-12-16 独立安装与维护
 
 桌面配置已卸载 dsh-union-search 和 dsh-web-fetch-playwright，显式固定 cheerio、unpdf 和 playwright-core。无旧插件的隔离环境实测安装、升级、恢复成功。桌面重启后 9 项磁盘检查、9 项运行检查通过。以后使用 [Local Research 更新与回退](research/README.md)，下文旧插件的记录只供历史参考。

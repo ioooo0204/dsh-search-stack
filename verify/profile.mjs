@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util'
 import { verifyPackage } from '../config/policy.mjs'
 import { run as checkPatch } from '../patches/apply-search-patches.mjs'
 import { keys, policy, packageBinding } from './runtime.mjs'
-import { digest, files } from '../research/audit.mjs'
+import { digest, files, validVersion } from '../research/audit.mjs'
 
 const HELP = 'node verify/profile.mjs --profile <test-profile> [--evidence <observation.local.json>]'
 const MAX_AGE_MS = 15 * 60_000
@@ -71,6 +71,7 @@ export function gradeResearch(data, expected, now=Date.now()) {
   const fields=['versions','installation','active','hostedOff','optionalOff','registry','search','fetch','tools']
   const keys=['checks','ok','at','digest']
   if (data?.history!==undefined)keys.push('history')
+  if (validVersion(data?.host))keys.push('host')
   if (!exactKeys(data,keys) || !exactKeys(data.checks,fields) ||
       !Number.isSafeInteger(data.at) || typeof data.ok !== 'boolean' ||
       (data.history!==undefined && !validHistory(data)) ||
@@ -92,14 +93,20 @@ export function inspect(profile, evidence) {
     try {
       const manifest=readEvidence(join(root,'data/install.json'))
       const binding=digest(root)
-      if(manifest.host!==policy.hostVersion || manifest.digest!==binding ||
+      if(!validVersion(manifest.host) || manifest.digest!==binding ||
          ![...files.map(f=>'research/'+f),'mcp/arxiv-mcp.mjs'].every(f=>
            fs.readFileSync(join(root,f),'utf8').replaceAll('\r\n','\n')===
            fs.readFileSync(new URL('../'+f,import.meta.url),'utf8').replaceAll('\r\n','\n')))
         return denied('packageBinding')
       const file=evidence??join(root,'data/runtime.local.json')
       if(evidence===undefined && !fs.existsSync(file)) return grade(undefined,binding)
-      return gradeResearch(readEvidence(file),binding)
+      const data=readEvidence(file)
+      const result=gradeResearch(data,binding)
+      if(validVersion(data.host)){
+        result.host=data.host
+        if(data.host!==manifest.host)result.versionChanged=true
+      }else if(data.checks?.versions===true)return denied('missingHostVersion')
+      return result
     } catch { return denied('researchAudit') }
   }
   let binding

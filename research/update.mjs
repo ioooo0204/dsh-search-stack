@@ -26,8 +26,10 @@ function main(){
   const root=join(profile,'local-research')
   const pin=json(join(root,'data/install.json'))
   requireOk(pin.digest===digest(root),'Current install was modified')
-  const checks=diagnose(profile,v.runtime).checks
-  requireOk(Object.entries(checks).every(([k,ok])=>k==='currentSource'||ok),'Review disk checks before updating')
+  const {checks,versionChanged}=diagnose(profile,v.runtime)
+  const failed=Object.keys(checks).filter(k=>k!=='currentSource'&&!checks[k])
+  requireOk(!failed.length,'Disk checks failed: '+failed.join(', '))
+  if(versionChanged)console.warn('DSH version differs from tested baseline. Verify live interfaces after restart.')
   const backup=join(profile,'research-release-'+Date.now())
   if(v.restore){
     requireOk(/^research-release-\d+$/.test(v.restore),'Invalid release directory')

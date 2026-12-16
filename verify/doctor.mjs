@@ -1,5 +1,5 @@
 import { readFileSync, existsSync } from 'node:fs'
-import { digest, files } from '../research/audit.mjs'
+import { digest, files, validVersion } from '../research/audit.mjs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -15,14 +15,20 @@ export function diagnose(profile, runtime, {standalone=false}={}) {
   function check(key, test) {
     try { checks[key] = test() === true } catch { checks[key] = false }
   }
-  for (const id of ['dsh', 'dsh-base', 'dsh-web', 'dsh-tool-web', 'dsh-web-fetch-http', 'dsh-settings']) {
-    check(id, () => {
-      const pkg = manifest(join(runtime, 'node_modules', '@deepseek-ai', id))
-      return pkg.name === '@deepseek-ai/' + id && pkg.version === policy.hostVersion
-    })
-  }
   const root = join(profile, 'local-research')
   const independent=standalone || existsSync(root)
+  const versions={}
+  const ids=['dsh', 'dsh-base', 'dsh-web', 'dsh-tool-web', 'dsh-web-fetch-http', 'dsh-settings']
+  if(independent)ids.push('dsh-tools')
+  for (const id of ids) {
+    check(id, () => {
+      const pkg = manifest(join(runtime, 'node_modules', '@deepseek-ai', id))
+      if(pkg.name !== '@deepseek-ai/' + id || !validVersion(pkg.version))return false
+      versions[id]=pkg.version
+      return independent || pkg.version === policy.hostVersion
+    })
+  }
+  if(independent)check('webPackageSet',()=>['dsh-tool-web','dsh-web-fetch-http'].every(id=>versions[id]===versions['dsh-web']))
   let patch={results:[]}
   if(!independent){
   const name = policy.searchPackage
@@ -49,13 +55,14 @@ export function diagnose(profile, runtime, {standalone=false}={}) {
   if (existsSync(root)) {
     check('installedFiles', () => {
       const pin = JSON.parse(readFileSync(join(root, 'data/install.json'), 'utf8'))
-      return pin.digest === digest(root) && pin.host === policy.hostVersion
+      return pin.digest === digest(root) && validVersion(pin.host)
     })
     check('currentSource', () => [...files.map(f=>'research/'+f),'mcp/arxiv-mcp.mjs'].every(f =>
       readFileSync(join(root, f),'utf8').replaceAll('\r\n','\n') ===
       readFileSync(new URL('../'+f,import.meta.url),'utf8').replaceAll('\r\n','\n')))
   }
   return { scope: 'disk-only', ok: Object.values(checks).every(Boolean), checks,
+    ...(independent?{versions,versionChanged:Object.values(versions).some(v=>v!==policy.hostVersion)}:{}),
     patches: patch.results.map(({ id, state }) => ({ id, state })) }
 }
 

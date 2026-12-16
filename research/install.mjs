@@ -113,7 +113,8 @@ function main() {
   for(const f of [...files.map(n=>'research/'+n),'mcp/arxiv-mcp.mjs','research/package.json'])
     copyFileSync(join(repo,f),join(staging,f))
   copyFileSync(catalog,join(staging,'data/catalog.local.json'))
-  const pin={digest:digest(staging),host:'0.3.0-rc.2',dependencies:expected}
+  const host=JSON.parse(read(join(v.runtime,'node_modules/@deepseek-ai/dsh-web/package.json'))).version
+  const pin={digest:digest(staging),host,dependencies:expected}
   writeFileSync(join(staging,'data/install.json'),JSON.stringify(pin))
   requireOk((existsSync(yaml)?read(yaml):'[]\n')===original,'Concurrent edit, aborted')
   renameSync(staging,root)
