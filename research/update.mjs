@@ -1,0 +1,69 @@
+import { existsSync, copyFileSync, mkdirSync, readFileSync, writeFileSync, renameSync, realpathSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { digest, files, assetHash } from './audit.mjs'
+import { modelNames,verifyModel } from './models.mjs'
+import { execFileSync } from 'node:child_process'
+import { makeIndex } from './rank.mjs'
+import { diagnose } from '../verify/doctor.mjs'
+
+const requireOk=(value,message)=>{ if(!value) throw Error(message) }
+const json=path=>JSON.parse(readFileSync(path,'utf8'))
+
+// Keep code, dependency expectations and directory metadata in one rollback unit.
+export function switchRelease(profile, source, backup) {
+  const root=join(profile,'local-research')
+  requireOk(!existsSync(backup),'Backup path occupied')
+  renameSync(root,backup)
+  try { renameSync(source,root) }
+  catch(e){renameSync(backup,root);throw e}
+}
+function main(){
+  const {values:v}=parseArgs({options:{profile:{type:'string'},runtime:{type:'string'},
+    catalog:{type:'string'},apply:{type:'boolean'},restore:{type:'string'},python:{type:'string'},assets:{type:'string'}}})
+  const profile=realpathSync.native(v.profile)
+  const root=join(profile,'local-research')
+  const pin=json(join(root,'data/install.json'))
+  requireOk(pin.digest===digest(root),'Current install was modified')
+  const checks=diagnose(profile,v.runtime).checks
+  requireOk(Object.entries(checks).every(([k,ok])=>k==='currentSource'||ok),'Review disk checks before updating')
+  const backup=join(profile,'research-release-'+Date.now())
+  if(v.restore){
+    requireOk(/^research-release-\d+$/.test(v.restore),'Invalid release directory')
+    const dir=join(profile,v.restore)
+    requireOk(realpathSync.native(dir)===dir && digest(dir)===json(join(dir,'data/install.json')).digest,'Invalid release')
+    if(v.apply) switchRelease(profile,dir,backup)
+  }else{
+    const catalog=resolve(v.catalog??'catalog.local.json')
+    const assets=resolve(v.assets??'.research')
+    const python=realpathSync.native(v.python??pin.python)
+    verifyModel(join(assets,'models'))
+    const info=JSON.parse(execFileSync(python,['-I','-B','-c',
+      'import numpy as np, sys, tokenizers, onnxruntime, pymupdf, rapidocr, PIL, json; z=np.load(sys.argv[1],allow_pickle=False); print(json.dumps([str(z["catalog"]),z["vectors"].shape]))',
+      join(assets,'vectors.npz')],{encoding:'utf8',windowsHide:true,timeout:30000}))
+    const next=json(catalog), previous=json(join(root,'data/catalog.local.json'))
+    requireOk(info[0]===assetHash(catalog).toString('hex') && info[1][0]===next.items.length && info[1][1]===384,'Rebuild catalog vectors')
+    requireOk(makeIndex(next.items).size>=makeIndex(previous.items).size && next.items.length>=previous.items.length*0.8,'Catalog coverage regressed')
+    if(v.apply){
+      const staged=join(profile,'research-staging-'+Date.now())
+      for (const dir of ['data','research','mcp']) mkdirSync(join(staged,dir),{recursive:true,mode:0o700})
+      for (const file of [...files.map(f=>'research/'+f),'mcp/arxiv-mcp.mjs','research/package.json'])
+        copyFileSync(new URL('../'+file,import.meta.url),join(staged,file))
+      copyFileSync(catalog,join(staged,'data/catalog.local.json'))
+      mkdirSync(join(staged,'data/models'))
+      for(const file of ['vectors.npz',...modelNames.map(n=>'models/'+n)])
+        copyFileSync(join(assets,file),join(staged,'data',file))
+      for(const file of ['reading.sqlite','dashboard.html','state.json','runtime.local.json']){
+        const old=join(root,'data',file)
+        if(existsSync(old))copyFileSync(old,join(staged,'data',file))
+      }
+      writeFileSync(join(staged,'data/install.json'),JSON.stringify({...pin,python,digest:digest(staged)}))
+      switchRelease(profile,staged,backup)
+    }
+  }
+  console.log(v.apply?'Previous release: '+backup:'Update checked. No changes.')
+}
+if(resolve(process.argv[1]??'')===fileURLToPath(import.meta.url)){
+  try{main()}catch(e){console.error(e.message.split('\n')[0]);process.exitCode=1}
+}

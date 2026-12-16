@@ -10,7 +10,7 @@ const fail = (message) => { throw new Error(message) }
 const ident = /^[a-z0-9][a-z0-9_-]*$/
 
 export function validatePolicy(policy) {
-  if (policy?.schemaVersion !== 1 || policy.searchPackage !== 'dsh-union-search'
+  if (policy?.schemaVersion !== 1 || policy.hostVersion !== '0.3.0-rc.2' || policy.searchVersion !== '0.41.81' || policy.searchPackage !== 'dsh-union-search'
     || !/^\d+\.\d+\.\d+$/.test(policy.searchVersion)) fail('Unsupported policy format or missing exact package version')
   const versions = policy.compatibleSearchVersions
   if (!Array.isArray(versions) || versions.length === 0 || !versions.includes(policy.searchVersion)
@@ -47,7 +47,9 @@ export function renderConfig(policy) {
     '  config:',
     `    searchProvider: ${PROVIDER_IDS.search}`,
     '    fetchProvider: http',
-    '# Base bundle entries in DSH 0.2.2-rc.5; prevent silent fallback to hosted providers.',
+    '- id: tool-web',
+    '  disabled: false',
+    `# Base bundle entries in DSH ${policy.hostVersion}; prevent silent fallback to hosted providers.`,
     '- id: web-search-deepseek',
     '  disabled: true',
     '- id: web-deepseek-api',
@@ -108,24 +110,32 @@ export function readShippedProviders(source) {
   return { search: searchObjects[0][1], fetch: fetchCalls[0][1] }
 }
 
+export function inventoryFor(policy, version) {
+  if (version === '0.41.81') return policy.engineInventory
+  if (['0.41.2', '0.41.3'].includes(version)) return policy.engineInventory.filter(id => id !== 'bing_browser')
+  fail('Upstream version unreviewed')
+}
+
 export function verifyPackage(policy, directory) {
   const manifest = readJson(resolve(directory, 'package.json'))
   if (manifest.name !== policy.searchPackage || !policy.compatibleSearchVersions.includes(manifest.version)) {
     fail(`Expected ${policy.searchPackage}@${policy.compatibleSearchVersions.join(" / ")}; upstream version unreviewed`)
   }
   const source = readFileSync(resolve(directory, 'lib/index.js'), 'utf8')
+  const expectedIds = inventoryFor(policy, manifest.version)
   const providers = readShippedProviders(source)
   if (providers.search !== PROVIDER_IDS.search || providers.fetch !== PROVIDER_IDS.fetch) {
     fail(`Host provider registration changed (search: ${providers.search}; fetch: ${providers.fetch}); re-audit upstream`)
   }
   const actual = readShippedInventory(source)
-  if (JSON.stringify(actual) !== JSON.stringify(policy.engineInventory)) {
-    const expected = new Set(policy.engineInventory)
+  if (JSON.stringify(actual) !== JSON.stringify(expectedIds)) {
+    const expected = new Set(expectedIds)
     const observed = new Set(actual)
     const added = actual.filter(id => !expected.has(id))
-    const missing = policy.engineInventory.filter(id => !observed.has(id))
+    const missing = expectedIds.filter(id => !observed.has(id))
     fail(`Upstream engine list changed (added: ${added.join(', ') || 'none'}; missing: ${missing.join(', ') || 'none'}); re-audit upstream`)
   }
+  return { version: manifest.version, count: actual.length }
 }
 
 function main(args) {
@@ -139,8 +149,8 @@ function main(args) {
   const yaml = renderConfig(policy)
   if (args[0] === '--write') writeFileSync(new URL('cordis-snippet.yml', here), yaml)
   else if (read('cordis-snippet.yml').replaceAll('\r\n', '\n') !== yaml) fail('Generated config differs; review the policy and run npm run config:generate')
-  if (args[0] === '--upstream') verifyPackage(policy, args[1])
-  console.log(`Config OK: ${policy.searchPackage}@${policy.searchVersion}; ${policy.allowedEngines.length}/${policy.engineInventory.length} web-search engines approved${args[0] === '--upstream' ? ', upstream inventory verified' : ''}.`)
+  const audited = args[0] === '--upstream' ? verifyPackage(policy, args[1]) : null
+  console.log(`Config OK: ${policy.searchPackage}@${audited?.version ?? policy.searchVersion}; ${policy.allowedEngines.length}/${audited?.count ?? policy.engineInventory.length} web-search engines approved${args[0] === '--upstream' ? ', upstream inventory verified' : ''}.`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

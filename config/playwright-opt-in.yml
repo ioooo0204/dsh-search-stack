@@ -8,6 +8,7 @@
     searchProvider: ddg
     fetchProvider: playwright
 - id: web-fetch-playwright
+  disabled: false
   config:
     backend: local
     shareBrowserContext: false

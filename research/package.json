@@ -1,0 +1,13 @@
+{
+  "name": "dsh-local-research",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./plugin.mjs",
+  "dependencies": {
+    "cheerio": "1.2.0",
+    "unpdf": "2.2.3",
+    "playwright-core": "1.65.2"
+  },
+  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.3.0-rc.2" }
+}

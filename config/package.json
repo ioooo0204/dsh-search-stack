@@ -12,7 +12,7 @@
     "patch:search:revert": "node ../../patches/apply-search-patches.mjs --profile . --revert --strict"
   },
   "dependencies": {
-    "dsh-union-search": "0.41.3"
+    "dsh-union-search": "0.41.81"
   },
   "dsh": {
     "profile": {

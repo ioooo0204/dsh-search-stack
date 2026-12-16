@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
   "searchPackage": "dsh-union-search",
-  "searchVersion": "0.41.3",
-  "compatibleSearchVersions": ["0.41.2", "0.41.3"],
+  "hostVersion": "0.3.0-rc.2",
+  "searchVersion": "0.41.81",
+  "compatibleSearchVersions": ["0.41.2", "0.41.3", "0.41.81"],
   "engineInventory": [
     "ddg",
     "ddg-lite",
@@ -46,6 +47,7 @@
     "brave_browser",
     "google_browser",
     "google_hk_browser",
+    "bing_browser",
     "degoog",
     "brave_api",
     "serper",

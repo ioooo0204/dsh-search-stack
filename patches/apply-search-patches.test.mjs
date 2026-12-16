@@ -320,3 +320,38 @@ test("versioned manifests pair each patched entry with its own rollback original
   assert.equal(fs.readFileSync(wrong, "utf8"), stock);
   assert.ok(fs.existsSync(state));
 });
+
+test("0.41.81 adapts dual settings APIs, diversifies results and stops failure replay", async () => {
+  const hooks = [
+    "async function fetchRawWithRetry() { retryRaw(); }",
+    "const SNIPPET_MAX_BY_ENGINE = {};",
+    'if (false) {} else if (typeof svc.register === "function") try {} catch {}',
+    "for (const { engine, sources } of rawResults) for (const source of sources) {",
+    "  output.push({ order: itemSeq++ });",
+    "}",
+    "function run() {",
+    "    try {} catch (error) {",
+    "\t\t\t\t\tmultiFailure = error instanceof Error;",
+    "\t\t\t\t}",
+    "\t\t\tif (result.sources && result.sources.length === 0) {",
+    "\t\t\t\tawait new Promise(retryEmpty);",
+    "\t\t\t}",
+    "\t\t\treturn {};",
+    "}",
+    '\t\t\t\t\tif (failure.class === "transient" && !failure.rateLimited) retryTransient();',
+    "\t\t\t\t\tif (!fallbackOnSet.has(failure.class)) stop();",
+  ].join("\n");
+  const output = upgradeSearch(stock + "\n" + hooks, "0.41.81");
+  assert.match(output, /typeof svc.configure !== "function"/);
+  assert.match(output, /throw error;/);
+  assert.doesNotMatch(output, /retryRaw|retryEmpty|retryTransient|multiFailure =/);
+  assert.match(output, /order: rank \*/);
+  assert.throws(() => upgradeSearch(stock, "0.41.81"), /锚点/);
+  const code = output.slice(0, output.indexOf("async function fetchRawWithRetry"));
+  const { routeEngines } = await import("data:text/javascript," + encodeURIComponent(code));
+  assert.deepEqual(routeEngines("中文"), ["so360", "mwmbl", "bing", "ddg"]);
+  assert.deepEqual(routeEngines("日本語の検索"), ["mwmbl", "bing", "so360", "ddg"]);
+  assert.deepEqual(routeEngines("API", { disabledEngines: ["bing"], fallbackOrder: ["firecrawl", "ddg"] }),
+    ["ddg", "mwmbl", "so360"]);
+  assert.equal(routeEngines("API", { timeRange: true })[0], "ddg");
+});

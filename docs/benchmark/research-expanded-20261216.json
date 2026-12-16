@@ -1,0 +1,162 @@
+[
+  {
+    "id": "mdn-zh",
+    "hit": 1,
+    "ms": 45,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "arxiv-zh",
+    "hit": 1,
+    "ms": 3,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "python-zh",
+    "hit": 1,
+    "ms": 1221,
+    "sources": 3,
+    "route": "docs=nonempty, mwmbl=nonempty, so360=cooldown",
+    "cached": false
+  },
+  {
+    "id": "k8s-zh",
+    "hit": 1,
+    "ms": 21,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "git-zh",
+    "hit": 1,
+    "ms": 4,
+    "sources": 2,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "js-zh",
+    "hit": 1,
+    "ms": 23,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "postgres-zh",
+    "hit": 3,
+    "ms": 1135,
+    "sources": 3,
+    "route": "docs=nonempty, mwmbl=nonempty, so360=cooldown",
+    "cached": false
+  },
+  {
+    "id": "rust-en",
+    "hit": 2,
+    "ms": 3,
+    "sources": 2,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "rfc-en",
+    "hit": 1,
+    "ms": 2,
+    "sources": 1,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "sqlite-en",
+    "hit": 0,
+    "ms": 1273,
+    "sources": 3,
+    "route": "docs=empty, mwmbl=nonempty, so360=cooldown",
+    "cached": false
+  },
+  {
+    "id": "go-en",
+    "hit": 1,
+    "ms": 3,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "node-en",
+    "hit": 1,
+    "ms": 2,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "ts-en",
+    "hit": 1,
+    "ms": 2,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "w3c-en",
+    "hit": 0,
+    "ms": 2,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "py-ja",
+    "hit": 2,
+    "ms": 867,
+    "sources": 3,
+    "route": "docs=nonempty, mwmbl=empty, so360=cooldown",
+    "cached": false
+  },
+  {
+    "id": "css-ja",
+    "hit": 2,
+    "ms": 17,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "k8s-ja",
+    "hit": 1,
+    "ms": 7,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "git-ja",
+    "hit": 1,
+    "ms": 2260,
+    "sources": 3,
+    "route": "docs=nonempty, mwmbl=timeout, so360=cooldown",
+    "cached": false
+  },
+  {
+    "id": "dotnet-ja",
+    "hit": 1,
+    "ms": 2,
+    "sources": 3,
+    "route": "docs=nonempty",
+    "cached": false
+  },
+  {
+    "id": "vue-ja",
+    "hit": 1,
+    "ms": 2,
+    "sources": 1,
+    "route": "docs=nonempty",
+    "cached": false
+  }
+]

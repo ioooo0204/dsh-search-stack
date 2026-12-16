@@ -4,6 +4,10 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
+    "research": "node research/cli.mjs",
+    "research:index": "node research/catalog.mjs",
+    "research:benchmark": "node research/benchmark.mjs",
+    "doctor": "node verify/doctor.mjs",
     "test": "node --test",
     "verify": "npm run config:check && npm run docs:check && npm test",
     "docs:check": "node tools/check-docs.mjs",

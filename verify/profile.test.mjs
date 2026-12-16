@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { diagnose } from './doctor.mjs'
 import { grade } from './profile.mjs'
 import { observe, policy, packageBinding } from './runtime.mjs'
 
@@ -28,6 +29,7 @@ function fakeHost(t) {
     row('web-search-free', 'dsh-union-search'),
     row('web-search-deepseek', '@deepseek-ai/dsh-web-search-deepseek', true),
     row('web-deepseek-api', '@deepseek-ai/dsh-web-deepseek-api', true),
+    row('tool-web', '@deepseek-ai/dsh-tool-web'),
   ]
   const settings = {
     provider: 'multi', blockSystemSearch: true, legacyYamlMigrated: true, bridgeRestrictLoopback: true,
@@ -42,7 +44,7 @@ function fakeHost(t) {
     loader: { entries: () => rows },
     get(name) {
       if (name !== 'pluginPackages') throw new Error(secret)
-      return { packageOf: name => ({ name, manifestPath, version: name === 'dsh-union-search' ? '0.41.2' : '0.2.2-rc.5' }) }
+      return { packageOf: name => ({ name, manifestPath, version: name === 'dsh-union-search' ? '0.41.81' : '0.3.0-rc.2' }) }
     },
     settings: { describe(options) {
       assert.deepEqual(options, { redactSecrets: true })
@@ -95,6 +97,18 @@ test('runtime: version, legacy migration, egress and fallback drift are blocking
   assert.ok(!JSON.stringify(report).includes(secret))
 })
 
+test('runtime: reject an old plugin on the new host and a missing browser continuation guard', t => {
+  const { host, settings, binding } = fakeHost(t)
+  const get = host.get
+  host.get = key => ({ packageOf(name, url) {
+    const pkg = get(key).packageOf(name, url)
+    if (name === policy.searchPackage) pkg.version = '0.41.3'
+    return pkg
+  } })
+  settings.disabledEngines = settings.disabledEngines.filter(id => id !== 'bing_browser')
+  assert.deepEqual(grade(observe(host), binding).rejected, ['versions', 'engineFence'])
+})
+
 test('runtime: disabling more is allowed, missing a billed ID or disabling every engine is not', t => {
   const { host, binding, settings } = fakeHost(t)
   settings.disabledEngines.push('bing')
@@ -140,4 +154,25 @@ test('runtime CLI: no implicit target, duplicate and unknown arguments rejected,
   assert.deepEqual(JSON.parse(rejected.stdout).rejected, ['patchState'])
   assert.ok(!rejected.stdout.includes(secret) && !rejected.stderr.includes(dir))
   assert.deepEqual(fs.readdirSync(dir), before)
+})
+
+test('doctor: flag versions and auto-patch hooks without running plugin code or printing commands', t => {
+  const { dir } = fakeHost(t)
+  const save = (root, data) => {
+    fs.mkdirSync(root, { recursive: true })
+    fs.writeFileSync(join(root, 'package.json'), JSON.stringify(data))
+  }
+  save(dir, { scripts: { postupdate: 'npm run patch:search ' + secret },
+    dsh: { profile: { bundles: [policy.searchPackage] } }, dependencies: { [policy.searchPackage]: policy.searchVersion } })
+  const host = join(dir, 'node_modules', '@deepseek-ai', 'dsh')
+  save(host, { name: '@deepseek-ai/dsh', version: policy.hostVersion })
+  const result = diagnose(dir, dir)
+  assert.equal(result.ok, false)
+  assert.equal(result.checks.dsh, true)
+  assert.equal(result.checks.profilePin, true)
+  assert.equal(result.checks.noAutoPatch, false)
+  assert.equal(result.checks.patchAndBackup, false)
+  assert.ok(!JSON.stringify(result).includes(secret))
+  save(host, { name: '@deepseek-ai/dsh', version: '0.3.0-rc.3' })
+  assert.equal(diagnose(dir, dir).checks.dsh, false)
 })

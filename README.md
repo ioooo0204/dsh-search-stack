@@ -2,6 +2,8 @@
 
 目标：**不为搜索、抓取或回退调用花钱**，同时尽量找到可引用的原文。先用免密钥的公开来源搜索，再对获准的页面抓取正文。来源没结果可以明确返回空；遇到登录、拒绝、验证码或限流就停，不把 URL 交给外部服务重抓。
 
+当前桌面方案使用 [Local Research 独立插件](research/README.md)，提供官方文档检索、公开网页搜索、跨来源摘录、扫描件识别、PDF 表格提取和可选本地资料库。升级、验收、监控与回退请从该指南进入。
+
 这是一个**独立项目**：存放可检查的配置、补丁器、arXiv MCP 和验收工具。拉取仓库或运行测试不会把配置部署到 DSH，也不代表你正在运行的 profile 已关闭计费。
 
 ## 先在仓库根目录验证
@@ -15,7 +17,9 @@ node docs/benchmark/compare.mjs --demo
 
 第一条检查配置、文档链接和全部离线回归。第二条演示单引擎与多引擎的配对报告，输入是合成数据，不是线上测速。如果 PowerShell 阻止 `npm.ps1`，用 `npm.cmd` 替代 `npm`，不必放宽执行策略。
 
-## 用什么解决什么问题
+## 旧版可回退方案 · Union Search 和原生 HTTP
+
+下面的表格、配置生成器与补丁器适用于旧基线。已切换 Local Research 的 profile 请勿重复覆盖这些配置。
 
 | 需求 | 默认路径 | 边界 |
 |---|---|---|
@@ -41,10 +45,14 @@ node docs/benchmark/compare.mjs --demo
 | 判断改版有没有变好 | [20 道中英日公开题、配对比较与抓取烟测](docs/benchmark/README.md) |
 | 查旧环境、变更原因及验证边界 | [项目记录](PROJECT-RECORD.md) |
 
-## 适配与证据
+## 旧基线适配与证据
 
-2026-12-13 这版按 **DSH 0.2.2-rc.5** 的配置结构、**dsh-union-search 0.41.3**（仍支持 0.41.2）的 69 个引擎 ID 和可选 **dsh-web-fetch-playwright 0.2.23** 维护。69 是上游登记数，不是免费、可达或本仓库实测可用的数量。默认启用 4 个通用引擎，另外 65 个显式禁用；平台检索和 MCP 分开管理。
+2026-12-16 基线为 **DSH 0.3.0-rc.2**、**dsh-union-search 0.41.81** 和可选 **dsh-web-fetch-playwright 0.2.23**。70 个登记引擎中只允许 4 个，显式禁用 66 个，含新增的 `bing_browser`。本机通过了隔离宿主和桌面运行检查。插件上游未声明该宿主版本兼容，详见[版本与迁移边界](docs/UPGRADE.md)和[实测记录](PROJECT-RECORD.md)。
 
-DSH `0.3.0-rc.1` 与 Union Search `0.41.4` 尚未纳入此基线；不要拿旧版本的检查结果作为新版放行依据，见[版本与迁移边界](docs/UPGRADE.md)。
+每次升级后使用只读检查，按实际安装位置传入 profile 与包含 `node_modules` 的桌面运行时目录。输出仅反映磁盘状态，运行检查另见[验收说明](verify/README.md)。
+
+```powershell
+npm.cmd run doctor -- --profile "$HOME\.dsh\profiles\desktop" --runtime "D:\deepseek\resources\app\dsh"
+```
 
 测试通过只说明仓库内契约符合预期，不能证明某个外站现在可访问、某版本宿主一定能加载或实际账单永远为零。升级前重新核对供应商、插件版本、注册状态与[验收结果](docs/benchmark/README.md)。

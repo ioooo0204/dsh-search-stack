@@ -1,5 +1,5 @@
 /**
- * Read-only checks for an already-running, isolated DSH 0.2.2-rc.5 host.
+ * Read-only checks for an already-running, isolated DSH 0.3.0-rc.2 host.
  * No search, fetch, credential lookup, settings mutation or startup.
  */
 import { createHash } from 'node:crypto'
@@ -9,10 +9,11 @@ import { PROVIDER_IDS, validatePolicy } from '../config/policy.mjs'
 
 export const policy = JSON.parse(readFileSync(new URL('../config/zero-cost-policy.json', import.meta.url), 'utf8'))
 validatePolicy(policy)
-const hostVersion = '0.2.2-rc.5'
+const hostVersion = policy.hostVersion
 const searchId = 'web-search-free'
 const rows = {
   web: ['@deepseek-ai/dsh-web', false],
+  'tool-web': ['@deepseek-ai/dsh-tool-web', false],
   'web-fetch-http': ['@deepseek-ai/dsh-web-fetch-http', false],
   [searchId]: [policy.searchPackage, false],
   'web-search-deepseek': ['@deepseek-ai/dsh-web-search-deepseek', true],
@@ -66,7 +67,7 @@ function collectRows(ctx, checks) {
     if (off) continue
     const pkg = known(() => ctx.get('pluginPackages').packageOf(name, entry.parent.tree.ctx.baseUrl))
     const supported = id === searchId && pkg?.version != null
-      ? policy.compatibleSearchVersions.includes(pkg.version) : equals(pkg?.version, hostVersion)
+      ? pkg.version === policy.searchVersion : equals(pkg?.version, hostVersion)
     versions.push(all([equals(pkg?.name, name), supported]))
     if (id === searchId && pkg?.name === name) binding = known(() => packageBinding(pkg.manifestPath))
   }

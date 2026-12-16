@@ -1,0 +1,135 @@
+import { request, cleanUrl } from './network.mjs'
+import { createHash } from 'node:crypto'
+
+export function extract(load, html, base) {
+  const $ = load(html)
+  const title = $('title').first().text().trim().slice(0,200)
+  $('script,style,svg,noscript,template,nav,aside,footer,form,iframe,[hidden],[aria-hidden=true]').remove()
+  const main = $('article,main,[role=main]').first()
+  const root = main.length ? main : $('body')
+  root.find('br').replaceWith('\n')
+  root.find('a[href]').each((_,node)=>{
+    try {
+      const href = cleanUrl(new URL($(node).attr('href'),base)).href
+      if (!new URL(href).search && href !== base && href.length<250) $(node).append(' ('+href+')')
+    } catch {}
+  })
+  root.find('p,li,h1,h2,h3,h4,h5,h6,section,tr,div,pre').each((_,node)=>{$(node).before('\n').after('\n')})
+  root.find('td,th').append(' | ')
+  const content = root.text().replace(/\r/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n\s*\n/g,'\n\n').trim()
+  return {content:[title,content].filter(Boolean).join('\n\n'), sparse:content.length<150 && /<script\b/i.test(html)}
+}
+
+// Rendering is opt-in for a small set of known public documentation origins.
+// Intercept every request. No browser profile, remote CDP, third-party loads or form submission.
+export async function render(deps, page, signal, get) {
+  const { origin } = new URL(page.url)
+  if (!['https://react.dev','https://vuejs.org','https://docs.docker.com','https://www.typescriptlang.org'].includes(origin))
+    throw Error('Rendering not enabled for this origin')
+  const pw = await deps('playwright-core')
+  const browser = await (pw.chromium ?? pw.default.chromium).launch({headless:true,chromiumSandbox:true,timeout:8000})
+  const close = () => browser.close().catch(()=>{})
+  signal.addEventListener('abort',close,{once:true})
+  try {
+    signal.throwIfAborted()
+    const context = await browser.newContext({serviceWorkers:'block',acceptDownloads:false})
+    await context.routeWebSocket('**/*', ws=>ws.close())
+    let budget=12, stopped=false
+    await context.route('**/*', async route=>{
+      const req=route.request()
+      if (stopped || req.method()!=='GET' || !['document','script'].includes(req.resourceType()) ||
+          new URL(req.url()).origin!==origin || budget--<=0) return route.abort()
+      try {
+        const doc=req.resourceType()==='document'
+        if (doc && req.url()!==page.url) return route.abort()
+        const r=doc ? page : await get(req.url(),signal,1_000_000,0)
+        if (!doc && !/javascript/i.test(r.type)) return route.abort()
+        return await route.fulfill({status:200,contentType:r.type,body:r.bytes,
+          headers:{'content-security-policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"}})
+      } catch { stopped=true; await route.abort().catch(()=>{}) }
+    })
+    const tab=await context.newPage()
+    await tab.goto(page.url,{waitUntil:'load',timeout:8500})
+    await tab.waitForFunction(()=>document.body.innerText.trim().length>=150,null,{timeout:2000}).catch(()=>{})
+    if (stopped || tab.url()!==page.url) throw Error('Rendering stopped')
+    return await tab.content()
+  } finally {signal.removeEventListener('abort',close);await close()}
+}
+
+async function pdfText(deps, bytes, signal, canScan) {
+  const {getDocumentProxy}=await deps('unpdf')
+  const doc=await getDocumentProxy(new Uint8Array(bytes),{isEvalSupported:false,stopAtErrors:true})
+  const pages=[]
+  let n=0
+  try {
+    for (let number=1;number<=Math.min(400,doc.numPages);number++) {
+      signal.throwIfAborted()
+      const page=await doc.getPage(number)
+      const {items}=await page.getTextContent()
+      const text=items.map(it=>(it.str ?? '')+(it.hasEOL?'\n':' ')).join('').trim()
+      page.cleanup()
+      pages.push('[Page '+number+']\n'+text)
+      n+=text.length
+        if(n>=2_000_000 || (canScan && number===4 && n<25))break
+    }
+    return {content:pages.join('\n\n'),incomplete:pages.length<doc.numPages}
+  } finally {await doc.loadingTask.destroy()}
+}
+
+export function createReader(deps, get=request, processor=null) {
+  const documents=new Map()
+  const pdfs=new Map()
+  return async function read({url,offset=0,length=16000,render:allowRender=false,ocr=false,tables=false,page:start}, parent) {
+    if (start!==undefined && (!Number.isSafeInteger(start)||start<1)) throw Error('Invalid page')
+    if (!Number.isSafeInteger(offset)||offset<0||!Number.isInteger(length)||length<1||length>100000)
+      throw Error('Invalid range')
+    const target=cleanUrl(url).href
+    const key=createHash('sha256').update(JSON.stringify([target,allowRender,ocr,tables,start])).digest('hex')
+    const signal=parent?AbortSignal.any([parent,AbortSignal.timeout(30000)]):AbortSignal.timeout(30000)
+    signal.throwIfAborted()
+    for (const [k,v] of documents) if (v.expires<=Date.now()) documents.delete(k)
+    for (const [k,v] of pdfs) if (v.expires<=Date.now()) pdfs.delete(k)
+    let item=documents.get(key)
+    if (!item) {
+      const page=pdfs.get(target)?.page??await get(target,signal,12_000_000)
+      const processPage=async image=>{
+        if(!processor)throw Error('Local OCR unavailable')
+        return processor.call('extract',{bytes:page.bytes.toString('base64'),image,page:start??1,force:ocr,tables},signal)
+      }
+      let result,format
+      if (/^application\/pdf\b/i.test(page.type)||page.bytes.subarray(0,5).toString()==='%PDF-') {
+        format='pdf'
+        if(pdfs.size>=2)pdfs.delete(pdfs.keys().next().value)
+        pdfs.set(target,{page,expires:Date.now()+180000})
+        if(ocr||tables||start!==undefined)result=await processPage(false)
+        else {
+          result=await pdfText(deps,page.bytes,signal,!!processor)
+          if(processor && result.content.replace(/\[Page \d+\]|\s/g,'').length<25)
+            result=await processPage(false)
+        }
+      } else if (/^image\/(png|jpeg|webp)\b/i.test(page.type)&&ocr) {
+        format='image'
+        result=await processPage(true)
+      } else if (/^(text\/html|application\/xhtml\+xml)\b/i.test(page.type)) {
+        if(page.bytes.length>4_000_000)throw Error('HTML too large')
+        const {load}=await deps('cheerio')
+        format='html'
+        result=extract(load,page.text(),page.url)
+        if (result.sparse && allowRender===true) {
+          result=extract(load,await render(deps,page,signal,get),page.url)
+          format='rendered'
+        }
+      } else if (/^(text\/|application\/(json|xml|rss\+xml|atom\+xml)\b)/i.test(page.type)) {
+        result={content:page.text()};format='text'
+      } else throw Error('Unsupported document')
+      signal.throwIfAborted()
+      if(documents.size>=6) documents.delete(documents.keys().next().value)
+      item={...result,format,url:page.url,expires:Date.now()+180000}
+      documents.set(key,item)
+    }
+    const content=item.content.slice(offset,offset+length)
+    const next=offset+content.length
+    return {url:item.url,format:item.format,offset,content,total:item.content.length,nextPage:item.nextPage??null,
+      nextOffset:next<item.content.length?next:null,incomplete:!!item.incomplete,sparse:!!item.sparse}
+  }
+}

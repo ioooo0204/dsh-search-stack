@@ -28,4 +28,11 @@ node_modules/
 config-snapshots/
 *.bak-autopatch-*
 *.local.json
+*.local.html
+.research/
+__pycache__/
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
 patches/.test-dsh-*/

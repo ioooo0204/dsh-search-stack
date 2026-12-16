@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util'
 import { verifyPackage } from '../config/policy.mjs'
 import { run as checkPatch } from '../patches/apply-search-patches.mjs'
 import { keys, policy, packageBinding } from './runtime.mjs'
+import { digest, files } from '../research/audit.mjs'
 
 const HELP = 'node verify/profile.mjs --profile <test-profile> [--evidence <observation.local.json>]'
 const MAX_AGE_MS = 15 * 60_000
@@ -54,8 +55,53 @@ function readEvidence(file) {
   return data
 }
 
+function validHistory({history,at,ok}) {
+  if(!Array.isArray(history)||history.length<1||history.length>30)return false
+  const day=86400000
+  return history.at(-1)?.last===at && history.every((row,i)=>
+    exactKeys(row,['day','first','last','samples','failed']) &&
+    Object.values(row).every(Number.isSafeInteger) &&
+    row.day>Math.floor(at/day)-30 && (!i||row.day>history[i-1].day) &&
+    Math.floor(row.first/day)===row.day && Math.floor(row.last/day)===row.day &&
+    row.first<=row.last && row.samples>0 && row.failed>=0 && row.failed<=row.samples &&
+    (i<history.length-1 || (ok?row.failed<row.samples:row.failed>0)))
+}
+export function gradeResearch(data, expected, now=Date.now()) {
+  const rejected=[], unverified=[]
+  const fields=['versions','installation','active','hostedOff','optionalOff','registry','search','fetch','tools']
+  const keys=['checks','ok','at','digest']
+  if (data?.history!==undefined)keys.push('history')
+  if (!exactKeys(data,keys) || !exactKeys(data.checks,fields) ||
+      !Number.isSafeInteger(data.at) || typeof data.ok !== 'boolean' ||
+      (data.history!==undefined && !validHistory(data)) ||
+      !fields.every(k=>typeof data.checks[k]==='boolean')) rejected.push('evidenceFormat')
+  else {
+    if (data.digest!==expected || !/^[a-f0-9]{64}$/.test(expected)) rejected.push('packageBinding')
+    if (data.at>now) rejected.push('futureObservation')
+    if (now-data.at>MAX_AGE_MS) unverified.push('expiredObservation')
+    for(const key of fields) if(!data.checks[key]) rejected.push(key)
+    if(data.ok!==fields.every(k=>data.checks[k])) rejected.push('summaryMismatch')
+  }
+  return {status:rejected.length?'rejected':unverified.length?'unverified':'ready', rejected, unverified}
+}
+
 export function inspect(profile, evidence) {
   const denied = code => ({ status: 'rejected', rejected: [code], unverified: ['runtimeEvidence'] })
+  const root=join(profile,'local-research')
+  if(fs.existsSync(root)){
+    try {
+      const manifest=readEvidence(join(root,'data/install.json'))
+      const binding=digest(root)
+      if(manifest.host!==policy.hostVersion || manifest.digest!==binding ||
+         ![...files.map(f=>'research/'+f),'mcp/arxiv-mcp.mjs'].every(f=>
+           fs.readFileSync(join(root,f),'utf8').replaceAll('\r\n','\n')===
+           fs.readFileSync(new URL('../'+f,import.meta.url),'utf8').replaceAll('\r\n','\n')))
+        return denied('packageBinding')
+      const file=evidence??join(root,'data/runtime.local.json')
+      if(evidence===undefined && !fs.existsSync(file)) return grade(undefined,binding)
+      return gradeResearch(readEvidence(file),binding)
+    } catch { return denied('researchAudit') }
+  }
   let binding
   try {
     const patch = checkPatch({ profile, action: 'check', strict: true })
@@ -89,7 +135,8 @@ function cli(args) {
     return 2
   }
   const report = inspect(values.profile, values.evidence)
-  console.log(JSON.stringify({ ...report, scope: 'isolated-web-baseline-only', billingVerified: false }))
+  const scope=fs.existsSync(join(values.profile,'local-research'))?'local-research':'isolated-web-baseline-only'
+  console.log(JSON.stringify({ ...report, scope, billingVerified: false }))
   return { ready: 0, rejected: 1, unverified: 3 }[report.status]
 }
 

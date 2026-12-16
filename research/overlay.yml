@@ -1,0 +1,13 @@
+- id: web
+  config:
+    searchProvider: local-research
+    fetchProvider: local-research
+- id: tool-web
+  disabled: false
+- id: web-search-deepseek
+  disabled: true
+- id: web-deepseek-api
+  disabled: true
+- insert:
+    - id: local-research
+      name: ./local-research/research/plugin.mjs

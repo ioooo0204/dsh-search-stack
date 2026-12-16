@@ -29,6 +29,11 @@ const REVIEWED = {
     stock: "c86bb4fb56059c2832252cda05808905dc71a2b3f424f96cf6cb794cdd20a136",
     legacy: "24c914db7189cc133c1a53d13a828742d498ce5715dcbd3cc8b1e3cd6ff15380",
     patched: "76b1a0e6b4117b99a2b262a15f4fe9aae60f49b0fc6eef77fa345453e063b021",
+  }, {
+    version: "0.41.81",
+    stock: "f32ae36410a41a8517d5408a5f65b478a6c7ead0ba301d9afcb4a732e52e4501",
+    legacy: "744e2e2dba8a0421890a86444906da0705f401ea47c0cee896884db818df8351",
+    patched: "6c880dc3c9d8d0ef341774d77ec3a9761938c4e0f28e3651b6c0bc781cc718b3",
   }],
   [BROWSER]: {
     version: "0.2.23",
@@ -78,12 +83,52 @@ function replaceRange(text, from, until, value) {
   return text.slice(0, start) + value + text.slice(end);
 }
 
-export function upgradeSearch(text) {
+// 0.41.81: 宿主可同时暴露旧 register 与新 configure。避免旧注册重复解析冻结的字典。
+// 多搜失败直接报告，禁止转单搜重放。HTML/原始响应读取遇拒绝时也不重试。
+function desktopRoute(query, { timeRange, disabledEngines = [], fallbackOrder = [] } = {}) {
+  const disabled = new Set(effectiveDisabledEngines({ disabledEngines }));
+  const chinese = /\p{Script=Han}/u.test(query) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(query);
+  const defaults = chinese ? ["so360", "mwmbl", "bing", "ddg"] : ["mwmbl", "bing", "so360", "ddg"];
+  const custom = Array.isArray(fallbackOrder) ? fallbackOrder : [];
+  const ordered = [...new Set([...custom, ...defaults])]
+    .filter(engine => defaults.includes(engine) && ALL_ENGINES.includes(engine) && !disabled.has(engine));
+  if (timeRange) ordered.sort((a, b) => Number(TIME_ENGINES.includes(b)) - Number(TIME_ENGINES.includes(a)));
+  return ordered;
+}
+
+function adaptDesktop(text) {
+  // Equal coverage: interleave per-engine ranks after the upstream cross-source count.
+  const loop = "for (const { engine, sources } of rawResults) for (const source of sources) {";
+  const order = "order: itemSeq++";
+  uniqueIndex(text, loop);
+  uniqueIndex(text, order);
+  text = text.replace(loop, "for (const { engine, sources } of rawResults) for (const [rank, source] of sources.entries()) {")
+    .replace(order, "order: rank * (limit * rawResults.length + 1) + itemSeq++");
+  const legacy = 'else if (typeof svc.register === "function") try {';
+  uniqueIndex(text, legacy);
+  text = text.replace(legacy, 'else if (typeof svc.configure !== "function" && typeof svc.register === "function") try {');
+  text = replaceRange(text, "async function fetchRawWithRetry(", "const SNIPPET_MAX_BY_ENGINE =", [
+    "async function fetchRawWithRetry(url, signal, acceptLang, egress, extraHeaders) {",
+    "  return (await fetchRaw(url, signal, acceptLang, egress, extraHeaders)).html;",
+    "}",
+    "const fetchHtmlWithRetry = fetchHtml;",
+    ""
+  ].join("\n"));
+  text = replaceRange(text, "\t\t\t\t\tmultiFailure = error instanceof", "\n\t\t\t\t}", "\t\t\t\t\tthrow error;");
+  text = replaceRange(text, "\t\t\tif (result.sources && result.sources.length === 0) {\n\t\t\t\tawait new Promise", "\n\t\t\treturn {", "");
+  return replaceRange(text, '\t\t\t\t\tif (failure.class === "transient" && !failure.rateLimited', "\n\t\t\t\t\tif (!fallbackOnSet.has", "");
+}
+
+export function upgradeSearch(text, version) {
+  if (version === "0.41.81") text = adaptDesktop(text);
   for (const fn of [effectiveDisabledEngines, routeEngines]) {
     const start = uniqueIndex(text, `function ${fn.name}(`);
     const end = text.indexOf("\n}", start);
     requireState(end > start, `找不到 ${fn.name} 的函数体结尾`);
-    text = text.slice(0, start) + lf(fn.toString()) + text.slice(end + 2);
+    const body = version === "0.41.81" && fn === routeEngines
+      ? desktopRoute.toString().replace("function desktopRoute(", "function routeEngines(")
+      : fn.toString();
+    text = text.slice(0, start) + lf(body) + text.slice(end + 2);
   }
   return text;
 }
@@ -202,7 +247,7 @@ function plan(profile, state, name, entries, options) {
     const after = fs.readFileSync(backup);
     const source = parseSource(after);
     verifiedSource(source.text, review.stock);
-    requireState(source.encode(upgradeSearch(source.text)).equals(before), "备份与当前文件不配对");
+    requireState(source.encode(upgradeSearch(source.text, version)).equals(before), "备份与当前文件不配对");
     if (!revert) return { ...base, state: "ok", detail: "四引擎门禁及语言路由在位，已核对回滚原件" };
     return { ...base, after, state: "todo", detail: "还原已核验的搜索插件原版，仍须保留禁用清单" };
   }
@@ -215,7 +260,7 @@ function plan(profile, state, name, entries, options) {
     return { ...base, after, legacy, state: "todo", detail: "退役旧版第三方转发，恢复原生 Playwright" };
   }
   const stock = legacy ? encode(verifiedSource(nativeSearch(text), review.stock)) : before;
-  const after = encode(verifiedSource(upgradeSearch(text), review.patched));
+  const after = encode(verifiedSource(upgradeSearch(text, version), review.patched));
   return { ...base, stock, after, legacy, state: "todo", detail: "安装四引擎门禁及语言路由" };
 }
 

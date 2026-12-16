@@ -1,0 +1,93 @@
+# Local Research · 独立检索与正文读取
+
+这是运行在 DSH 宿主内的本地插件，接管 `web_search` 和 `web_fetch`。本机验证的组合是 DSH 0.3.0-rc.2、Node 26、[依赖清单](package.json)。检索代码不加载 Union Search。原插件保留在磁盘并停用，可回退。原插件专有的引擎管理、视频搜索、浏览器搜索及高级抓取界面不属于新插件。
+
+## 常用入口
+
+| 工具 | 用途 |
+|---|---|
+| `web_search` | 识别技术术语、语言、RFC 编号、论文或包名。明确的参考资料优先在本地查找。其余查询可能发往外部。 |
+| `multi_search` | 参数 query、maxResults 和可选 engines。指定 `["docs"]` 可强制离线查目录。最多指定三个来源。seenIn 仅表示不同引擎收录。 |
+| `platform_search` | 指定 platform 和 query，可选 github、npm、pypi、wikipedia、stackoverflow、hn、huggingface、crossref、arxiv、openalex、crates、news、ithome、oschina、people、chinanews。PyPI 用精确包名。中文新闻在近期 RSS 条目中本地过滤，可能没有历史结果。 |
+| `research_compare` | query 可配 followUp，默认读 4 页，maxPages 上限 6。提供 urls 时只查这些地址。返回原文片段、偏移、时间、摘要哈希和失败原因。跨域词语重合不能证明来源独立或结论一致。 |
+| `research_library` | 用户明确要求后用 remember 和 url 保存，forget 和 url 删除。find 和 query 只查本地。最多 200 个无查询参数的公开地址，每篇最多 36000 字符，partial 标记未存完的页面。 |
+| `web_fetch` | 读取直接可访问的公开 HTML、文本或 PDF。默认返回前 24000 字符。 |
+| `research_read` | 传入原 URL 和上段 nextOffset，按需设置 length，单段最多 100000 个 UTF-16 代码单元。incomplete 表示已到文档提取上限。 |
+| `research_status` | 查看每个来源的成功、空结果、错误、冷却时间、缓存命中和目录规模。 |
+| `arxiv_search`、`arxiv_fetch` | 使用本地 [arXiv 客户端](../mcp/arxiv-mcp.mjs) 获取论文元数据，无需另起 MCP 桥。 |
+
+**路由和限制。** 支持中英日文字识别、关键词精简、有限的技术词双语映射。高分参考资料直接返回目录链接，不验证正文可用性。一般网页走 Mwmbl 和 360，技术查询另有本地目录。专用查询可选 GitHub、npm、PyPI、Crossref、arXiv 或 Hugging Face。未启用第三方密钥、付费代理或托管模型回退。旧版的 Bing、DDG 不参与这套默认路由。失败时查看返回中的来源状态，不向其他服务重放被拒绝的页面。
+
+不要把口令、私有项目描述或含签名的 URL 当作公开搜索词。公开来源可能收到查询或改写后的关键词，需遵守站点条款。401、403、429 或被阻止的重定向会触发至少 15 分钟冷却。连续两次一般故障会暂时停用对应引擎，遵守更长的 Retry-After。成功缓存最多 64 项，有效 5 分钟。查询键用 SHA-256，结果链接、标题和摘要仍可能包含敏感信息。状态落在 data/state.json，过期项在下次保存时清除。正文缓存只在进程内保留 3 分钟，最多六篇。切勿分享个人 profile 或备份。
+
+**正文边界。** 限标准端口的 HTTP(S)，拒绝内网地址，连接固定到已检查的公网地址，只跟随同源重定向。读取上限 12 MB，HTML 上限 4 MB。普通 PDF 最多 400 页，提取约 200 万字符后停止。遇到内容稀少且需要脚本的公开页面，经确认后用 research_read 的 render=true。仅对 react.dev、vuejs.org、docs.docker.com 和 www.typescriptlang.org 的 HTTPS 页面启用，使用无登录态 Chromium，禁止第三方资源、表单和网络 API。复杂应用依然可能无法还原。不给拒绝访问的页面重试。
+
+**本地处理。** 安装下方模型后，扫描 PDF 开头缺少文字时会尝试 OCR。混合 PDF 可指定 page 从 1 起每次读四页，tables=true 提取有框线的原生表格，ocr=true 强制识别，也适用于 PNG、JPEG、WebP。先保持相同参数用 nextOffset 读完窗口，再用 nextPage 翻页并重置 offset。扫描件数字和表格需对照原文。资料库以明文保存在 data/reading.sqlite，升级会复制到新版本，删除条目不会清理旧备份。回退会看到备份时的资料库。
+
+## 查看开发题报告
+
+[扩充后复测](../docs/benchmark/research-expanded-20261216.json)和[早期观测](../docs/benchmark/research-20261216.json)只保存公开题编号、命中名次、耗时和来源状态。重建交互报告可运行以下命令。报告不联网，可按题目、语言、命中情况和路由筛选。完整条件见[项目记录](../PROJECT-RECORD.md)。观测没有包含账单或原始 URL，不能用于证明费用或重新标注。
+
+```powershell
+node research/report.mjs docs/benchmark/research-expanded-20261216.json report.local.html
+```
+
+## 验证与维护
+
+以下命令在仓库根目录运行。路径按实际安装调整。离线回归无须运行 DSH。新插件的运行与建库需要清单中的依赖，桌面迁移脚本复用已有版本。手动切换前关闭对应 profile。
+
+```powershell
+$p = "$HOME\.dsh\profiles\desktop"
+$d = "D:\deepseek\resources\app\dsh"
+npm.cmd run verify
+npm.cmd run doctor -- --profile "$p" --runtime "$d"
+node verify/profile.mjs --profile "$p"
+node research/benchmark.mjs "$p\local-research\data\catalog.local.json"
+node research/cli.mjs status --data "$p\local-research\data"
+```
+
+安装后打开 profile 中的 `local-research/data/dashboard.html`，查询后刷新查看本地快照。非空率和命中指定原文是两个指标。宿主启动约 9 秒后、此后每 5 分钟重新检查宿主版本、安装指纹、活跃插件、提供器和八个工具，失败写宿主警告。运行报告保存在 `data/runtime.local.json`，保留最近 30 个 UTC 日的采样数、失败数及首末采样时间。验收器拒绝超过 15 分钟的旧证据。停机期间没有采样，报告不能证明持续在线或账单情况。
+
+首次建库访问 [catalog.mjs](catalog.mjs) 列出的官方目录，不递归访问子页。未成功的站点可能缺失。离线测试只取目录前三项，按题库 URL 规则匹配，包含额外的八题。仓库不分发抓取的目录数据。
+
+```powershell
+node research/catalog.mjs catalog.local.json "$p"
+node research/benchmark.mjs catalog.local.json
+node research/cli.mjs search "Python 异常处理" --profile "$p" --engines docs
+```
+
+[安装脚本](install.mjs) 专用于由旧 HTTP 基线迁移的 profile。检查已有插件和工具配置，保留无关设置。裸参数只检查，写入需要 --apply。已安装的机器无需重复安装。
+
+```powershell
+node research/install.mjs --profile "$p" --runtime "$d"
+node research/install.mjs --profile "$p" --runtime "$d" --apply
+```
+
+更新目录时先在仓库生成候选并验证。更新脚本对比覆盖规模、宿主、依赖和原安装指纹，切换前保留旧目录及统计。恢复版本用 `--restore research-release-时间戳` 代替 `--catalog`。恢复最初的 Union 基线用 install 的 --rollback 和备份完整路径。如果用户配置已变，回滚会拒绝覆盖。
+
+```powershell
+$py = (Get-Command python.exe).Source
+& $py -I -m pip install -r research/requirements.txt
+node research/models.mjs
+node research/catalog.mjs .research/catalog.local.json "$p" --refresh
+node research/benchmark.mjs .research/catalog.local.json
+& $py -I -B research/vectors.py .research/catalog.local.json .research/models .research/vectors.npz
+& $py -I -B -X utf8 research/worker-check.py .research
+node research/update.mjs --profile "$p" --runtime "$d" --catalog .research/catalog.local.json --python "$py"
+# 确认后给上一行加 --apply，切换后重启并重新验收。
+node research/install.mjs --profile "$p" --rollback "$p\research-backup-实际时间戳"
+# 确认需要回到旧基线才给上一行加 --apply。
+```
+
+本机测试使用 Python 3.14。初次迁移只安装基础目录功能，模型和向量在执行 update 后生效。下载的检索模型按文件大小与 SHA-256 校验。多语言 E5 用于目录召回和资料库，英文资料库查询还会融合 BGE 与 BM25，英文外部候选使用 MiniLM 重排。模型在本地按需加载，工作进程闲置两分钟后退出。模型不可用时基础目录仍可检索，OCR 与资料库需要本地工作进程。
+
+下列命令只在主动复测时使用。前两条访问固定公开来源，live-check 会清空仓库 .research 中的搜索结果缓存并保留冷却状态。最后两条生成报告、比较指定文档。
+
+```powershell
+node research/page-check.mjs --public "$p"
+node research/live-check.mjs --public "$p" "$py"
+node research/report.mjs .research/live.local.json report.local.html
+node research/cli.mjs compare "asyncio" --url https://docs.python.org/3/library/asyncio.html --url https://docs.python.org/3/library/asyncio-task.html --profile "$p" --python "$py" --data .research
+```
+
+[独立配置示例](overlay.yml) 供纯 DSH base 和 web-app 的隔离 profile 使用。依赖须由宿主或 profile 提供，目录结构按照安装脚本准备。已有 Union 和 Playwright 的用户通过迁移脚本处理，避免重复条目。

@@ -3,7 +3,7 @@ import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repo = fileURLToPath(new URL('../', import.meta.url))
-const docsDirs = ['docs', 'config', 'mcp', 'patches', 'verify', 'tools']
+const docsDirs = ['docs', 'config', 'mcp', 'patches', 'verify', 'tools', 'research']
 const ignored = new Set(['node_modules', 'config-snapshots'])
 
 function publicContent(markdown) {
