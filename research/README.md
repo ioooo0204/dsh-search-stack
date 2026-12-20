@@ -7,22 +7,24 @@
 | 工具 | 用途 |
 |---|---|
 | `web_search` | 识别技术术语、语言、RFC 编号、论文或包名。明确的参考资料优先在本地查找。其余查询可能发往外部。 |
-| `multi_search` | 参数 query、maxResults 和可选 engines。指定 `["docs"]` 可强制离线查目录。最多指定三个来源。seenIn 仅表示不同引擎收录。 |
-| `platform_search` | 指定 platform 和 query，可选 github、npm、pypi、wikipedia、stackoverflow、hn、huggingface、crossref、arxiv、openalex、crates、news、ithome、oschina、people、chinanews。PyPI 用精确包名。中文新闻在近期 RSS 条目中本地过滤，可能没有历史结果。 |
+| `multi_search` | 参数 query、maxResults 和可选 engines。指定 `["docs"]` 可强制离线查目录。最多指定三个来源。noCache=true 跳过检索结果缓存的读写，仍遵守冷却和 RSS 本地缓存。seenIn 仅表示不同引擎收录。 |
+| `platform_search` | 指定 platform 和 query，可选 github、npm、pypi、wikipedia、stackoverflow、hn、huggingface、crossref、arxiv、openalex、europepmc、crates、news、ithome、oschina、people、chinanews。PyPI 用精确包名。中文新闻在近期 RSS 条目中本地过滤，可能没有历史结果。 |
 | `research_compare` | query 可配 followUp，默认读 4 页，maxPages 上限 6。提供 urls 时只查这些地址。返回原文片段、偏移、时间、摘要哈希和失败原因。跨域词语重合不能证明来源独立或结论一致。 |
 | `research_library` | 用户明确要求后用 remember 和 url 保存，forget 和 url 删除。find 和 query 只查本地。最多 200 个无查询参数的公开地址，每篇最多 36000 字符，partial 标记未存完的页面。 |
-| `web_fetch` | 读取直接可访问的公开 HTML、文本或 PDF。默认返回前 24000 字符。 |
+| `web_fetch` | 读取直接可访问的公开 HTML、文本、PDF 或 Office 文档。默认返回前 24000 字符。 |
 | `research_read` | 传入原 URL 和上段 nextOffset，按需设置 length，单段最多 100000 个 UTF-16 代码单元。incomplete 表示已到文档提取上限。 |
 | `research_status` | 查看每个来源的成功、空结果、错误、冷却时间、缓存命中和目录规模。 |
 | `arxiv_search`、`arxiv_fetch` | 使用本地 [arXiv 客户端](../mcp/arxiv-mcp.mjs) 获取论文元数据，无需另起 MCP 桥。 |
 
-**路由和限制。** 支持中英日文字识别、关键词精简、有限的技术词双语映射。高分参考资料直接返回目录链接，不验证正文可用性。一般网页走 Mwmbl 和 360，技术查询另有本地目录。专用查询可选 GitHub、npm、PyPI、Crossref、arXiv 或 Hugging Face。未启用第三方密钥、付费代理或托管模型回退。旧版的 Bing、DDG 不参与这套默认路由。失败时查看返回中的来源状态，不向其他服务重放被拒绝的页面。
+**路由和限制。** 支持中英日文字识别、关键词精简、有限的技术词双语映射。高分参考资料直接返回目录链接，不验证正文可用性。一般网页走 Mwmbl、必应中国直链和 360，技术查询使用本地目录、Mwmbl 和必应中国。site:域名 在返回时按主机边界过滤。中文新闻仅在新闻路由使用。专用查询可选 GitHub、npm、PyPI、Crossref、arXiv 或 Hugging Face。未启用第三方密钥、付费代理或托管模型回退。GitHub 组织/仓库、cargo add 包名、DOI、PMID 与 arXiv 编号优先走对应来源。失败时查看返回中的来源状态，不向其他服务重放被拒绝的页面。
 
-不要把口令、私有项目描述或含签名的 URL 当作公开搜索词。公开来源可能收到查询或改写后的关键词，需遵守站点条款。401、403、429 或被阻止的重定向会触发至少 15 分钟冷却。连续两次一般故障会暂时停用对应引擎，遵守更长的 Retry-After。成功缓存最多 64 项，有效 5 分钟。查询键用 SHA-256，结果链接、标题和摘要仍可能包含敏感信息。状态落在 data/state.json，过期项在下次保存时清除。正文缓存只在进程内保留 3 分钟，最多六篇。切勿分享个人 profile 或备份。
+不要把口令、私有项目描述或含签名的 URL 当作公开搜索词。公开来源可能收到查询或改写后的关键词，需遵守站点条款。401、403、429 或被阻止的重定向会触发至少 15 分钟冷却。连续两次一般故障会暂时停用对应引擎，遵守更长的 Retry-After。成功缓存最多 64 项，常规有效 5 分钟，新闻结果缓存 1 分钟，订阅源内容缓存 5 分钟。查询键用 SHA-256，结果链接、标题和摘要仍可能包含敏感信息。状态落在 data/state.json，过期项在下次保存时清除。正文缓存只在进程内保留 3 分钟，最多六篇。切勿分享个人 profile 或备份。
 
 **正文边界。** 限标准端口的 HTTP(S)，拒绝内网地址，连接固定到已检查的公网地址，只跟随同源重定向。读取上限 12 MB，HTML 上限 4 MB。普通 PDF 最多 400 页，提取约 200 万字符后停止。遇到内容稀少且需要脚本的公开页面，经确认后用 research_read 的 render=true。仅对 react.dev、vuejs.org、docs.docker.com 和 www.typescriptlang.org 的 HTTPS 页面启用，使用无登录态 Chromium，禁止第三方资源、表单和网络 API。复杂应用依然可能无法还原。不给拒绝访问的页面重试。
 
-**本地处理。** 安装下方模型后，扫描 PDF 开头缺少文字时会尝试 OCR。混合 PDF 可指定 page 从 1 起每次读四页，tables=true 提取有框线的原生表格，ocr=true 强制识别，也适用于 PNG、JPEG、WebP。先保持相同参数用 nextOffset 读完窗口，再用 nextPage 翻页并重置 offset。扫描件数字和表格需对照原文。资料库以明文保存在 data/reading.sqlite，升级会复制到新版本，删除条目不会清理旧备份。回退会看到备份时的资料库。
+**本地处理。** 安装下方模型后，扫描 PDF 开头缺少文字时会尝试 OCR。混合 PDF 可指定 page 从 1 起每次读四页，tables=true 提取有框线的原生表格，ocr=true 强制识别，也适用于 PNG、JPEG、WebP。先保持相同参数用 nextOffset 读完窗口，再用 nextPage 翻页并重置 offset。扫描件数字和表格需对照原文。资料库以明文保存在 data/reading.sqlite，升级会复制到新版本，删除条目不会清理旧备份。更新和回退均复制当前资料库，旧备份不会因此重新生效。
+
+**文档与溯源。** DOCX 提取段落，PPTX 按幻灯片文件编号读取，XLSX 按可见工作表读取单元格地址及已存值，不计算公式或加载外链。排版、图表和批注可能缺失。单个 XML 部件上限 8 MB，读取部件合计上限 24 MB，输出最多 100 万字符。网页支持 gzip、deflate、Brotli 和 HTML 字符集声明。research_read 的 fetchedAt 是抓取时间，digest 是当前提取窗口的 SHA-256。续读同一窗口时先比对 digest。research_compare 的 timedOut 表示总体超时，仍会返回已取得的摘录。research_status.reader 展示进程内下载次数、字节数、合并请求及冷却主机数，不输出查询内容。
 
 ## 查看开发题报告
 
@@ -71,7 +73,7 @@ node research/install.mjs --profile "$p" --runtime "$d"
 node research/install.mjs --profile "$p" --runtime "$d" --apply
 ```
 
-已有模型时，仅更新代码可执行 `node research/update.mjs --profile "$p" --runtime "$d"`，默认复用已安装的索引与模型。每次更新自动保留上一版。恢复 Local Research 版本时追加 `--restore research-release-时间戳`。两种操作默认预检，关闭桌面版后加 `--apply` 执行。恢复旧版本也会恢复当时的资料库。原安装配置备份只适用于完全撤销安装，已卸载旧插件后不要恢复其配置。
+已有模型时，仅更新代码可执行 `node research/update.mjs --profile "$p" --runtime "$d"`，默认复用已安装的索引与模型。每次更新自动保留上一版。恢复 Local Research 版本时追加 `--restore research-release-时间戳`。两种操作默认预检，关闭桌面版后加 `--apply` 执行。回退保留当前资料库和统计，重新启动后才重新认证运行状态。原安装配置备份只适用于完全撤销安装，已卸载旧插件后不要恢复其配置。
 
 ```powershell
 $py = (Get-Command python.exe).Source
@@ -87,13 +89,17 @@ node research/update.mjs --profile "$p" --runtime "$d" --catalog .research/catal
 
 本机测试使用 Python 3.14。初次迁移只安装基础目录功能，模型和向量在执行 update 后生效。下载的检索模型按文件大小与 SHA-256 校验。多语言 E5 用于目录召回和资料库，英文资料库查询还会融合 BGE 与 BM25，英文外部候选使用 MiniLM 重排。模型在本地按需加载，工作进程闲置两分钟后退出。模型不可用时基础目录仍可检索，OCR 与资料库需要本地工作进程。
 
-下列命令只在主动复测时使用。前两条访问固定公开来源，live-check 会清空仓库 .research 中的搜索结果缓存并保留冷却状态。最后两条生成报告、比较指定文档。
+下列命令只在主动复测时使用。前四条访问固定公开来源，live-check 和 coverage 会清空仓库 .research 中的搜索结果缓存并保留冷却状态。最后两条生成报告、比较指定文档。
 
 ```powershell
 node research/page-check.mjs --public "$p"
 node research/live-check.mjs --public "$p" "$py"
+node research/coverage.mjs --public "$p" sample
+node research/coverage.mjs --public "$p" semantic --holdout
 node research/report.mjs .research/live.local.json report.local.html
 node research/cli.mjs compare "asyncio" --url https://docs.python.org/3/library/asyncio.html --url https://docs.python.org/3/library/asyncio-task.html --profile "$p" --python "$py" --data .research
 ```
+
+coverage 的 sample 运行 18 道来源题，不调用模型。--holdout 运行另 15 题，要求 .research 的目录、向量、模型与安装版匹配。两者结果写入 .research/coverage，文件名取自标签。对照记录见[项目记录](../PROJECT-RECORD.md)。
 
 [独立配置示例](overlay.yml) 供纯 DSH base 和 web-app 的隔离 profile 使用。依赖须由宿主或 profile 提供，目录结构按照安装脚本准备。已有 Union 和 Playwright 的用户通过迁移脚本处理，避免重复条目。

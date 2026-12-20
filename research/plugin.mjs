@@ -36,13 +36,13 @@ export async function apply(ctx) {
     })),name)
   }
   tool('multi_search','Rank public search results. Optional engines (up to 3): '+engines.join(', ')+'. Use docs alone for offline official references.',
-    {...query,engines:{type:'array',items:{type:'string'}}},api.search)
+    {...query,engines:{type:'array',items:{type:'string'}},noCache:{type:'boolean',description:'Skip reading and writing result cache. Public queries still go online; source cooldowns still apply.'}},api.search)
   tool('platform_search','Search one public source: '+platforms.join(', ')+'. PyPI requires an exact package name.',
     {...query,platform:required},({platform,...args},signal)=>{
       if (!platforms.includes(platform)) throw Error('Unsupported platform')
       return api.search({...args,engines:[platform]},signal)
     })
-  tool('research_read','Public document reader. Continue web_fetch with nextOffset. Optional render only for sparse trusted documentation pages. No sign-in.',
+  tool('research_read','Public HTML, PDF, DOCX, PPTX and XLSX text reader. XLSX shows cached values only. Continue with nextOffset using the same options. Check digest before joining chunks. Optional render only for sparse trusted documentation pages. No sign-in.',
     {url:required,offset:{type:'number'},length:{type:'number'},render:{type:'boolean'},
       ocr:{type:'boolean',description:'Local OCR for public images or scans'},tables:{type:'boolean',description:'Extract ruled PDF tables'},
       page:{type:'number',description:'1-based starting PDF page for a four-page window'}},api.read)

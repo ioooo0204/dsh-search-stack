@@ -148,11 +148,84 @@ def ocr(pixels):
     return '\n'.join(' | '.join(s for _,s in sorted(cells)) for _,cells in lines)
 
 
+def office(raw, kind):
+    """Read visible OOXML text in memory. Never execute formulas or fetch linked content."""
+    import io
+    import re
+    import zipfile
+    from defusedxml.ElementTree import fromstring
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        entries=archive.infolist()
+        names=set(archive.namelist())
+        if len(entries)>2000 or len(entries)!=len(names) or '[Content_Types].xml' not in names:
+            raise ValueError('Invalid package')
+        remaining=24000000
+        def xml(name):
+            nonlocal remaining
+            info=archive.getinfo(name)
+            if info.file_size>min(remaining,8000000) or info.compress_type not in (0,8) or info.flag_bits&1:
+                raise ValueError('Invalid part')
+            remaining-=info.file_size
+            return fromstring(archive.read(info),forbid_dtd=True)
+        def text(node):
+            return ''.join(t.text or '' for t in node.iterfind('.//{*}t'))
+        def lines():
+            if kind=='docx':
+                for p in xml('word/document.xml').iterfind('.//{*}p'):
+                    yield text(p)
+            elif kind=='pptx':
+                slides=sorted((n for n in names if re.fullmatch(r'ppt/slides/slide\d+\.xml',n)),
+                              key=lambda n:int(re.search(r'\d+',n)[0]))
+                for name in slides:
+                    slide=xml(name)
+                    if slide.get('show') in ('0','false'):
+                        continue
+                    yield '['+name.split('/')[-1]+']'
+                    for p in slide.iterfind('.//{*}p'):
+                        yield text(p)
+            elif kind=='xlsx':
+                strings=[text(si) for si in xml('xl/sharedStrings.xml')] if 'xl/sharedStrings.xml' in names else []
+                rels={r.get('Id'):r.get('Target','') for r in xml('xl/_rels/workbook.xml.rels') if r.get('TargetMode')!='External'}
+                for sheet in xml('xl/workbook.xml').iterfind('.//{*}sheet'):
+                    if sheet.get('state','visible')!='visible':
+                        continue
+                    key=next((v for k,v in sheet.attrib.items() if k.endswith('}id')),None)
+                    name=rels.get(key,'').removeprefix('/xl/')
+                    if not re.fullmatch(r'worksheets/[\w.-]+\.xml',name):
+                        continue
+                    yield '['+sheet.get('name','')+']'
+                    for row in xml('xl/'+name).iterfind('.//{*}row'):
+                        if row.get('hidden') in ('1','true'):
+                            continue
+                        for c in row.iterfind('{*}c'):
+                            value=c.findtext('{*}v','')
+                            if c.get('t')=='s':
+                                value=strings[int(value)] if value.isdecimal() else ''
+                            elif c.get('t')=='inlineStr':
+                                value=text(c)
+                            if value:
+                                yield c.get('r','')+' '+value
+        out=[]
+        length=0
+        for line in lines():
+            if not line.strip():
+                continue
+            length+=len(line)+1
+            out.append(line)
+            if length>1000000:
+                break
+        if not out:
+            raise ValueError('No text')
+        return {'content':'\n'.join(out)[:1000000],'incomplete':length>1000000}
+
+
 def extract(args):
     import pymupdf as fitz
     raw=base64.b64decode(args['bytes'],validate=True)
     if len(raw)>12000000:
         raise ValueError()
+    if args.get('office'):
+        return office(raw,args['office'])
     if args.get('image'):
         import io
         from PIL import Image

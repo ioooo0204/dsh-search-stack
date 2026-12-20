@@ -2,6 +2,62 @@ import http from 'node:http'
 import https from 'node:https'
 import { lookup } from 'node:dns/promises'
 import { isIP, BlockList } from 'node:net'
+import {createGunzip,createInflate,createBrotliDecompress} from 'node:zlib'
+import {pipeline} from 'node:stream/promises'
+
+// Each caller owns its cancellation. Stop shared work only after the last one leaves.
+export function shared(queue,key,limit,signal,run){
+  signal?.throwIfAborted()
+  let task=queue.get(key)
+  if(!task){
+    if(queue.size>=limit)throw Error('Local queue full')
+    const controller=new AbortController()
+    task={controller,users:0}
+    queue.set(key,task)
+    task.promise=Promise.resolve().then(()=>run(controller.signal)).finally(()=>{
+      if(queue.get(key)===task)queue.delete(key)
+    })
+  }
+  task.users++
+  return new Promise((resolve,reject)=>{
+    const cancel=()=>reject(signal.reason)
+    signal?.addEventListener('abort',cancel,{once:true})
+    task.promise.then(resolve,reject).finally(()=>signal?.removeEventListener('abort',cancel))
+  }).finally(()=>{
+    if(--task.users===0 && queue.get(key)===task){
+      queue.delete(key)
+      task.controller.abort()
+    }
+  })
+}
+
+export function decodeText(bytes,type){
+  const declared=type.match(/charset\s*=\s*["']?([\w-]+)/i)?.[1]
+  const meta=/html|xml/i.test(type)?bytes.subarray(0,2048).toString('latin1').match(/<(?:meta\b[^>]*?charset|\?xml\b[^>]*?encoding)\s*=\s*["']?([\w-]+)/i)?.[1]:null
+  try{return new TextDecoder(declared||meta||'utf-8').decode(bytes)}
+  catch{return bytes.toString('utf8')}
+}
+
+export async function readBody(res,limit,signal){
+  const encoding=(res.headers['content-encoding']??'identity').trim().toLowerCase()
+  const decoder=new Map([['gzip',createGunzip],['deflate',createInflate],['br',createBrotliDecompress]]).get(encoding)
+  if(!decoder && encoding!=='identity'){res.destroy();throw Error('Unsupported encoding')}
+  let n=0,wire=0
+  const chunks=[]
+  async function* bounded(source){
+    for await(const part of source){
+      if((wire+=part.length)>limit)throw Error('too large')
+      yield part
+    }
+  }
+  await pipeline(res,bounded,...(decoder?[decoder()]:[]),async source=>{
+    for await(const part of source){
+      if((n+=part.length)>limit)throw Error('too large')
+      chunks.push(part)
+    }
+  },{signal})
+  return Buffer.concat(chunks,n)
+}
 
 const reserved = new BlockList()
 for (const range of ['0.0.0.0/8','10.0.0.0/8','100.64.0.0/10','127.0.0.0/8','169.254.0.0/16',
@@ -32,7 +88,11 @@ export function cleanUrl(input) {
 export async function request(input, signal, limit = 3_000_000, hops = 3) {
   const url = cleanUrl(input)
   signal.throwIfAborted()
-  const ips = await lookup(url.hostname, { all: true, order: 'ipv4first' })
+  const ips = await new Promise((resolve,reject)=>{
+    const cancel=()=>reject(signal.reason)
+    signal.addEventListener('abort',cancel,{once:true})
+    lookup(url.hostname,{all:true,order:'ipv4first'}).then(resolve,reject).finally(()=>signal.removeEventListener('abort',cancel))
+  })
   if (!ips.length || ips.some(ip => !publicIP(ip.address))) throw Error('blocked address')
   signal.throwIfAborted()
   const res = await new Promise((resolve, reject) => {
@@ -40,7 +100,7 @@ export async function request(input, signal, limit = 3_000_000, hops = 3) {
     const transport = url.protocol === 'https:' ? https : http
     transport.get(url, { signal, agent: false, family, autoSelectFamily: false,
       lookup: (_host, _opts, cb) => cb(null, address, family),
-      headers: { 'user-agent': 'DSH-Local-Research/1.0', accept: '*/*', 'accept-encoding': 'identity' }
+      headers: { 'user-agent': 'DSH-Local-Research/1.0', accept: '*/*', 'accept-encoding': 'gzip, deflate, br' }
     }, resolve).on('error', reject)
   })
   const status = res.statusCode
@@ -59,16 +119,10 @@ export async function request(input, signal, limit = 3_000_000, hops = 3) {
     throw Object.assign(Error('HTTP ' + status), { status, wait: Number.isFinite(wait) ? wait : 0 })
   }
   if (Number(res.headers['content-length']) > limit) { res.destroy(); throw Error('too large') }
-  const chunks = []
-  let n = 0
-  for await (const chunk of res) {
-    n += chunk.length
-    if (n > limit) throw Error('too large')
-    chunks.push(chunk)
-  }
-  const bytes = Buffer.concat(chunks)
-  const text = () => new TextDecoder(type.match(/charset=["']?([\w-]+)/i)?.[1] ?? 'utf-8').decode(bytes)
+  const bytes = await readBody(res,limit,signal)
+  let decoded
+  const text = () => decoded??=decodeText(bytes,type)
   if (/html/i.test(type) && /<title[^>]*>[^<]*(?:captcha|just a moment|access denied|安全验证|验证中心|sign in|人机验证)/i.test(text().slice(0, 32768)))
     throw Object.assign(Error('challenge'), { status: 403 })
-  return { bytes, type, url: url.href, text }
+  return { bytes, type, url: url.href, text, fetchedAt:new Date().toISOString() }
 }

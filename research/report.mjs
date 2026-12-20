@@ -8,7 +8,7 @@ const rows=suite.map(({id,query,lang})=>{
   if(matches.length!==1)throw Error('Missing or duplicate case')
   const {hit,ms,sources,route}=matches[0]
   if(!Number.isSafeInteger(ms)||ms<0||!Number.isInteger(hit)||!Number.isInteger(sources)||hit<0||hit>sources||sources>3||
-    typeof route!=='string'||!route.split(', ').every(t=>/^(docs|mwmbl|so360)=(nonempty|empty|blocked|error|cooldown|timeout)$/.test(t)))
+    typeof route!=='string'||!route.split(', ').every(t=>/^(docs|mwmbl|bingcn|so360)=(nonempty|empty|blocked|error|cooldown|timeout)$/.test(t)))
     throw Error('Invalid observation')
   return {id,query,lang,hit,ms,sources,route}
 })

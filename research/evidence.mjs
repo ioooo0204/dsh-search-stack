@@ -20,21 +20,30 @@ export function passages(text, query) {
   return choices.sort((a,b)=>b.matches.length-a.matches.length || a.offset-b.offset)
 }
 
-export function deepResearch(search,read) {
+export function deepResearch(search,read,budget=33500) {
   return async ({query,followUp,urls=[],maxPages=4},parent)=>{
     analyze(query)
     if(followUp!==undefined)analyze(followUp)
     if(!Number.isInteger(maxPages)||maxPages<1||maxPages>6||!Array.isArray(urls)||urls.length>maxPages)
       throw Error('Expected 1–6 public pages')
-    const timeout=AbortSignal.timeout(33500)
+    const timeout=AbortSignal.timeout(budget)
     const signal=parent?AbortSignal.any([timeout,parent]):timeout
     const citations=[],failures=[],rounds=[],visited=new Set(),hashes=new Set(),blocked=new Set()
     const seeds=urls.map(u=>({url:cleanUrl(u).href}))
     const queries=followUp && followUp!==query?[query,followUp]:[query]
-    for(const [i,q] of queries.entries()){
-      signal.throwIfAborted()
+    roundsLoop: for(const [i,q] of queries.entries()){
+      parent?.throwIfAborted()
+      if(timeout.aborted)break
       // A URL-only investigation stays within the explicitly supplied list.
-      const results=seeds.length?{sources:seeds,content:'provided'}:await search({query:q,maxResults:10},signal)
+      let results
+      try{results=seeds.length?{sources:seeds,content:'provided'}:await search({query:q,maxResults:10},signal)}
+      catch(e){
+        parent?.throwIfAborted()
+        if(timeout.aborted)break
+        if(!citations.length)throw e
+        failures.push({round:i+1,reason:'search unavailable'})
+        break
+      }
       rounds.push({query:q,route:results.content})
       let allowance=i===0&&queries.length===2?Math.ceil(maxPages/2):maxPages-visited.size
       const candidates=[]
@@ -48,7 +57,8 @@ export function deepResearch(search,read) {
       for(const {u,row} of candidates.sort((a,b)=>Number(a.existing)-Number(b.existing))){
         if(allowance<=0||visited.size>=maxPages)break
         if(blocked.has(u.hostname)||visited.has(u.href))continue
-        signal.throwIfAborted()
+        parent?.throwIfAborted()
+        if(timeout.aborted)break roundsLoop
         visited.add(u.href)
         allowance--
         try{
@@ -59,9 +69,11 @@ export function deepResearch(search,read) {
           if(hashes.has(hash)){failures.push({url:u.href,reason:'duplicate'});continue}
           hashes.add(hash)
           citations.push({id:citations.length+1,round:i+1,host:new URL(page.url).hostname,url:page.url,title:row.title,
-            ...excerpt,readAt:new Date().toISOString(),partial:page.incomplete||page.nextOffset!=null,hash})
+            ...excerpt,readAt:page.fetchedAt??new Date().toISOString(),documentHash:page.digest,
+            partial:page.incomplete||page.nextOffset!=null,hash})
         }catch(e){
-          signal.throwIfAborted()
+          parent?.throwIfAborted()
+          if(timeout.aborted)break roundsLoop
           if([401,403,429].includes(e.status))blocked.add(u.hostname)
           failures.push({url:u.href,reason:e.status??'unavailable'})
         }
@@ -73,7 +85,7 @@ export function deepResearch(search,read) {
       const terms=a.matches.filter(t=>b.matches.includes(t))
       if(terms.length)common.push({citations:[a.id,b.id],terms})
     }
-    return {rounds,citations,failures,common,hosts:new Set(citations.map(c=>c.host)).size,
+    return {rounds,citations,failures,common,timedOut:timeout.aborted,hosts:new Set(citations.map(c=>c.host)).size,
       note:'Matched terms on distinct hosts are not proof of agreement or independence. Verify the passages.'}
   }
 }

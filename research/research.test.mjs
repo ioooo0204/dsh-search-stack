@@ -66,7 +66,7 @@ test('persisted cache, eviction by TTL, deduplication and aggregate-only dashboa
 test('denial, backoff and empty results are distinct and do not trigger replay',async()=>{
   let calls=0,ms=0
   const api=createSearch({now:()=>ms,drivers:{
-    so360:async()=>{calls++;throw Object.assign(Error(),{status:429,wait:1800000})},mwmbl:async()=>[]}})
+    so360:async()=>{calls++;throw Object.assign(Error(),{status:429,wait:1800000})},mwmbl:async()=>[],bingcn:async()=>[]}})
   const r=await api.search({query:'query'})
   assert.match(r.content,/empty.*blocked/)
   ms+=910000

@@ -101,6 +101,7 @@ export function inspect(profile, evidence) {
       const file=evidence??join(root,'data/runtime.local.json')
       if(evidence===undefined && !fs.existsSync(file)) return grade(undefined,binding)
       const data=readEvidence(file)
+      if(exactKeys(data,['history'])&&Array.isArray(data.history))return grade(undefined,binding)
       const result=gradeResearch(data,binding)
       if(validVersion(data.host)){
         result.host=data.host

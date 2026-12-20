@@ -32,7 +32,7 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
         if(!row || seen.has(row.url) || score < (plan.subjects.size ? 0.77 : 0.84))continue
         seen.add(row.url)
         exact.push({title:row.title,url:row.url,snippet:row.topic+' · '+row.lang+' · '+row.terms.slice(0,140),
-          relevance:Math.max(1,(score-.76)*35)})
+          semantic:true,relevance:Math.max(1,(score-.76)*35)})
       }
     } catch { signal?.throwIfAborted() }
     return exact
@@ -62,5 +62,6 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
     return {...r,partial:page.incomplete||page.nextOffset!=null}
   }
   return {...engine,read,paper,library,deep:deepResearch(engine.search,read),close:()=>processor?.stop(),
-    stats:()=>({...engine.stats(),builtAt,entries:items.length,local:processor?.state()??null})}
+    stats:()=>({...engine.stats(),builtAt,entries:items.length,reader:read.stats(),
+      catalogAligned:!!aligned,local:processor?.state()??null})}
 }

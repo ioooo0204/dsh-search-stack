@@ -8,8 +8,34 @@ import pymupdf as fitz
 from PIL import Image, ImageDraw, ImageFont
 import io
 import tempfile
+import zipfile
+
+def office_checks():
+    def package(files):
+        data=io.BytesIO()
+        with zipfile.ZipFile(data,'w',zipfile.ZIP_DEFLATED) as z:
+            z.writestr('[Content_Types].xml','<Types/>')
+            for name,xml in files.items():
+                z.writestr(name,xml)
+        return data.getvalue()
+    body='<root><p><t>公开资料</t></p></root>'
+    for kind,path in [('docx','word/document.xml'),('pptx','ppt/slides/slide1.xml')]:
+        assert '公开资料' in local.office(package({path:body}),kind)['content']
+    book=package({'xl/workbook.xml':'<book xmlns:r="urn:test"><sheet name="测试" r:id="a"/></book>',
+                  'xl/_rels/workbook.xml.rels':'<rels><r Id="a" Target="worksheets/sheet1.xml"/></rels>',
+                  'xl/sharedStrings.xml':'<sst><si><t>合计</t></si></sst>',
+                  'xl/worksheets/sheet1.xml':'<sheet><row><c r="A1" t="s"><v>0</v></c><c r="B1"><f>1+2</f><v>3</v></c></row><row hidden="1"><c><v>hidden</v></c></row></sheet>'})
+    assert local.office(book,'xlsx')['content']=='[测试]\nA1 合计\nB1 3'
+    from defusedxml.common import DTDForbidden
+    try:
+        local.office(package({'word/document.xml':'<!DOCTYPE test><test/>'}),'docx')
+        raise AssertionError('DTD allowed')
+    except DTDForbidden:
+        pass
+    print('Office text, cached cells and DTD refusal OK')
 
 def check():
+    office_checks()
     print(local.run({'op':'ping'}))
     image=Image.new('RGB',(1000,300),'white')
     draw=ImageDraw.Draw(image)

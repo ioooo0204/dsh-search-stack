@@ -35,7 +35,11 @@ export function analyze(query, index) {
   const compact = raw.replace(/请问|怎么|为什么|如何|有什么区别|官方(?:中文)?(?:文档|手册)|について|公式ドキュメント|するには|[？?]/g,' ').replace(/\s+/g,' ').trim()
   const english = [...new Set([...tokens.filter(w => /^[a-z0-9]/.test(w) && !noise.has(w)), ...translations])].slice(0,9)
   const exact = /["“”]|site:|[+]|https?:/i.test(raw)
-  return { raw, lang, subjects, terms: [...terms], translations, rfc, index,
+  const part=!exact && /data\s*sheet|数据手册|规格书|芯片|参考设计|データシート/i.test(raw)
+    ? raw.match(/\b[a-z]{1,8}[-_]?\d{2,}[a-z0-9_-]*\b/i)?.[0] : undefined
+  const webQuery=part?part+' '+raw.replace(part,'').trim():raw
+  const site=raw.match(/(?:^|\s)site:([a-z0-9.-]+)(?=\s|\/|$)/i)?.[1]?.toLowerCase().replace(/\.$/,'')
+  return { raw, lang, subjects, terms: [...terms], translations, rfc, index,site,part,webQuery,
     localQuery: exact ? raw : compact || raw,
     globalQuery: exact || english.length < 2 ? raw : english.join(' ') }
 }
@@ -115,10 +119,16 @@ export function rank(plan, batches, limit) {
       const relevance = scoreText(plan,title.toLowerCase(),url.toLowerCase(),snippet.toLowerCase())
       const isDoc = engine === 'docs'
       const host = new URL(url).hostname
+      if(plan.site && host!==plan.site && !host.endsWith('.'+plan.site))continue
+      const searchable=(title+' '+snippet+' '+url).toLowerCase()
+      if(plan.part && !searchable.includes(plan.part.toLowerCase()))continue
+      if(row.semantic && !plan.subjects.size && plan.terms.length>=2 &&
+        !plan.terms.some(t=>searchable.includes(t))&&!plan.translations.some(t=>searchable.includes(t)))continue
       const official = [...plan.subjects].some(topic => plan.index.get(topic)?.some(r => r.host === host))
       if (!isDoc && !official && !relevance && plan.terms.length >= 2 && !plan.subjects.size &&
-          ['mwmbl','so360'].includes(engine)) continue
-      const score = isDoc ? 20 + row.relevance : Math.min(15,relevance) + (official ? 9 : 0) + 5/(position+1)
+          ['mwmbl','so360','bingcn'].includes(engine)) continue
+      const score = isDoc && !row.semantic ? 20 + row.relevance :
+        Math.min(15,relevance) + (official ? 9 : 0) + 5/(position+1) + (row.semantic?row.relevance:0)
       unique.set(key,{url,title,snippet,score,seenIn:[engine],host,...(row.publishedAt?{publishedAt:row.publishedAt}:{})})
     }
   }

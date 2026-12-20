@@ -11,6 +11,38 @@ import { diagnose } from '../verify/doctor.mjs'
 const requireOk=(value,message)=>{ if(!value) throw Error(message) }
 const json=path=>JSON.parse(readFileSync(path,'utf8'))
 
+function requireClosedLibrary(root){
+  for(const suffix of ['-wal','-shm','-journal'])
+    requireOk(!existsSync(join(root,'data/reading.sqlite'+suffix)),'Close DSH and finish SQLite recovery before switching')
+}
+
+export function preserveData(current,stage){
+  requireClosedLibrary(current)
+  for(const file of ['reading.sqlite','dashboard.html','state.json']){
+    const old=join(current,'data',file)
+    if(existsSync(old))copyFileSync(old,join(stage,'data',file))
+  }
+  // An old runtime check must never certify a newly activated installation.
+  const previous=join(current,'data/runtime.local.json')
+  if(existsSync(previous)){
+    let history
+    try{history=json(previous).history}catch{}
+    if(Array.isArray(history))writeFileSync(join(stage,'data/runtime.local.json'),JSON.stringify({history}))
+  }
+}
+
+export function stageRestore(root,dir,stage){
+  const pin=json(join(dir,'data/install.json'))
+  requireOk(digest(dir)===pin.digest,'Invalid release')
+  for(const d of ['research','mcp','data/models'])mkdirSync(join(stage,d),{recursive:true,mode:0o700})
+  for(const f of [...files.map(n=>'research/'+n),'research/package.json','mcp/arxiv-mcp.mjs',
+    'data/catalog.local.json','data/install.json','data/vectors.npz',...modelNames.map(n=>'data/models/'+n)]){
+    if(existsSync(join(dir,f)))copyFileSync(join(dir,f),join(stage,f))
+  }
+  requireOk(digest(stage)===pin.digest,'Release copy differs')
+  preserveData(root,stage)
+}
+
 // Keep code, dependency expectations and directory metadata in one rollback unit.
 export function switchRelease(profile, source, backup) {
   const root=join(profile,'local-research')
@@ -31,24 +63,30 @@ function main(){
   requireOk(!failed.length,'Disk checks failed: '+failed.join(', '))
   if(versionChanged)console.warn('DSH version differs from tested baseline. Verify live interfaces after restart.')
   const backup=join(profile,'research-release-'+Date.now())
+  const staged=join(profile,'research-staging-'+Date.now())
+  requireClosedLibrary(root)
   if(v.restore){
     requireOk(/^research-release-\d+$/.test(v.restore),'Invalid release directory')
     const dir=join(profile,v.restore)
     requireOk(realpathSync.native(dir)===dir && digest(dir)===json(join(dir,'data/install.json')).digest,'Invalid release')
-    if(v.apply) switchRelease(profile,dir,backup)
+    if(v.apply){
+      requireOk(!existsSync(staged),'Staging path occupied')
+      stageRestore(root,dir,staged)
+      switchRelease(profile,staged,backup)
+    }
   }else{
     const assets=resolve(v.assets??(v.catalog?'.research':join(root,'data')))
     const catalog=resolve(v.catalog??join(assets,'catalog.local.json'))
     const python=realpathSync.native(v.python??pin.python)
     verifyModel(join(assets,'models'))
     const info=JSON.parse(execFileSync(python,['-I','-B','-c',
-      'import numpy as np, sys, tokenizers, onnxruntime, pymupdf, rapidocr, PIL, json; z=np.load(sys.argv[1],allow_pickle=False); print(json.dumps([str(z["catalog"]),z["vectors"].shape]))',
+      'import numpy as np, sys, tokenizers, onnxruntime, pymupdf, rapidocr, PIL, json, defusedxml.ElementTree; z=np.load(sys.argv[1],allow_pickle=False); print(json.dumps([str(z["catalog"]),z["vectors"].shape]))',
       join(assets,'vectors.npz')],{encoding:'utf8',windowsHide:true,timeout:30000}))
     const next=json(catalog), previous=json(join(root,'data/catalog.local.json'))
     requireOk(info[0]===assetHash(catalog).toString('hex') && info[1][0]===next.items.length && info[1][1]===384,'Rebuild catalog vectors')
     requireOk(makeIndex(next.items).size>=makeIndex(previous.items).size && next.items.length>=previous.items.length*0.8,'Catalog coverage regressed')
     if(v.apply){
-      const staged=join(profile,'research-staging-'+Date.now())
+      requireOk(!existsSync(staged),'Staging path occupied')
       for (const dir of ['data','research','mcp']) mkdirSync(join(staged,dir),{recursive:true,mode:0o700})
       for (const file of [...files.map(f=>'research/'+f),'mcp/arxiv-mcp.mjs','research/package.json'])
         copyFileSync(new URL('../'+file,import.meta.url),join(staged,file))
@@ -56,10 +94,7 @@ function main(){
       mkdirSync(join(staged,'data/models'))
       for(const file of ['vectors.npz',...modelNames.map(n=>'models/'+n)])
         copyFileSync(join(assets,file),join(staged,'data',file))
-      for(const file of ['reading.sqlite','dashboard.html','state.json','runtime.local.json']){
-        const old=join(root,'data',file)
-        if(existsSync(old))copyFileSync(old,join(staged,'data',file))
-      }
+      preserveData(root,staged)
       writeFileSync(join(staged,'data/install.json'),JSON.stringify({...pin,python,digest:digest(staged)}))
       switchRelease(profile,staged,backup)
     }

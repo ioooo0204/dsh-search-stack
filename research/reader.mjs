@@ -1,4 +1,4 @@
-import { request, cleanUrl } from './network.mjs'
+import { request, cleanUrl, shared } from './network.mjs'
 import { createHash } from 'node:crypto'
 
 export function extract(load, html, base) {
@@ -70,7 +70,7 @@ async function pdfText(deps, bytes, signal, canScan) {
       page.cleanup()
       pages.push('[Page '+number+']\n'+text)
       n+=text.length
-        if(n>=2_000_000 || (canScan && number===4 && n<25))break
+      if(n>=2_000_000 || (canScan && number===4 && n<25))break
     }
     return {content:pages.join('\n\n'),incomplete:pages.length<doc.numPages}
   } finally {await doc.loadingTask.destroy()}
@@ -79,7 +79,9 @@ async function pdfText(deps, bytes, signal, canScan) {
 export function createReader(deps, get=request, processor=null) {
   const documents=new Map()
   const pdfs=new Map()
-  return async function read({url,offset=0,length=16000,render:allowRender=false,ocr=false,tables=false,page:start}, parent) {
+  const pending=new Map(),blocked=new Map()
+  const metrics={reads:0,hits:0,merged:0,downloads:0,failed:0,bytes:0}
+  async function read({url,offset=0,length=16000,render:allowRender=false,ocr=false,tables=false,page:start}, parent) {
     if (start!==undefined && (!Number.isSafeInteger(start)||start<1)) throw Error('Invalid page')
     if (!Number.isSafeInteger(offset)||offset<0||!Number.isInteger(length)||length<1||length>100000)
       throw Error('Invalid range')
@@ -89,24 +91,53 @@ export function createReader(deps, get=request, processor=null) {
     signal.throwIfAborted()
     for (const [k,v] of documents) if (v.expires<=Date.now()) documents.delete(k)
     for (const [k,v] of pdfs) if (v.expires<=Date.now()) pdfs.delete(k)
-    let item=documents.get(key)
-    if (!item) {
-      const page=pdfs.get(target)?.page??await get(target,signal,12_000_000)
-      const processPage=async image=>{
-        if(!processor)throw Error('Local OCR unavailable')
-        return processor.call('extract',{bytes:page.bytes.toString('base64'),image,page:start??1,force:ocr,tables},signal)
+    metrics.reads++
+    if(documents.has(key))metrics.hits++
+    else if(pending.has(key))metrics.merged++
+    const item=documents.get(key)??await shared(pending,key,4,signal,async signal=>{
+      const host=new URL(target).hostname
+      const denial=blocked.get(host)
+      if(denial?.until>Date.now())throw Object.assign(Error('Host cooldown'),{status:denial.status,wait:denial.until-Date.now()})
+      let page
+      try{
+        page=pdfs.get(target)?.page
+        if(!page){
+          metrics.downloads++
+          page=await get(target,signal,12_000_000)
+          metrics.bytes+=page.bytes.length
+        }
+      }
+      catch(e){
+        metrics.failed++
+        if([401,403,429].includes(e.status)||e.wait>0){
+          if(blocked.size>=128)blocked.delete(blocked.keys().next().value)
+          blocked.set(host,{status:e.status,until:Date.now()+Math.max(900000,e.wait||0)})
+        }
+        throw e
+      }
+      const processPage=async (image,office)=>{
+        if(!processor)throw Error('Local document processor unavailable')
+        return processor.call('extract',{bytes:page.bytes.toString('base64'),image,office,page:start??1,force:ocr,tables},signal)
       }
       let result,format
       if (/^application\/pdf\b/i.test(page.type)||page.bytes.subarray(0,5).toString()==='%PDF-') {
         format='pdf'
-        if(pdfs.size>=2)pdfs.delete(pdfs.keys().next().value)
-        pdfs.set(target,{page,expires:Date.now()+180000})
+        if(!pdfs.has(target)){
+          if(pdfs.size>=2)pdfs.delete(pdfs.keys().next().value)
+          pdfs.set(target,{page,expires:Date.now()+180000})
+        }
         if(ocr||tables||start!==undefined)result=await processPage(false)
         else {
           result=await pdfText(deps,page.bytes,signal,!!processor)
           if(processor && result.content.replace(/\[Page \d+\]|\s/g,'').length<25)
             result=await processPage(false)
         }
+      } else if(Buffer.isBuffer(page.bytes) && page.bytes.length>=4 && page.bytes.readUInt32LE()===0x04034b50){
+        const subtype=page.type.match(/^application\/vnd\.openxmlformats-officedocument\.(wordprocessingml|spreadsheetml|presentationml)\./i)?.[1]?.toLowerCase()
+        format=({wordprocessingml:'docx',spreadsheetml:'xlsx',presentationml:'pptx'})[subtype]??
+          new URL(page.url).pathname.match(/\.(docx|pptx|xlsx)$/i)?.[1]?.toLowerCase()
+        if(!format)throw Error('Unsupported document')
+        result=await processPage(false,format)
       } else if (/^image\/(png|jpeg|webp)\b/i.test(page.type)&&ocr) {
         format='image'
         result=await processPage(true)
@@ -124,12 +155,17 @@ export function createReader(deps, get=request, processor=null) {
       } else throw Error('Unsupported document')
       signal.throwIfAborted()
       if(documents.size>=6) documents.delete(documents.keys().next().value)
-      item={...result,format,url:page.url,expires:Date.now()+180000}
+      const item={...result,format,url:page.url,expires:Date.now()+180000,
+        fetchedAt:page.fetchedAt??new Date().toISOString(),digest:createHash('sha256').update(result.content).digest('hex')}
       documents.set(key,item)
-    }
+      return item
+    })
     const content=item.content.slice(offset,offset+length)
     const next=offset+content.length
     return {url:item.url,format:item.format,offset,content,total:item.content.length,nextPage:item.nextPage??null,
+      fetchedAt:item.fetchedAt,digest:item.digest,
       nextOffset:next<item.content.length?next:null,incomplete:!!item.incomplete,sparse:!!item.sparse}
   }
+  read.stats=()=>({...metrics,pending:pending.size,hostsCooling:[...blocked.values()].filter(x=>x.until>Date.now()).length})
+  return read
 }

@@ -1,0 +1,918 @@
+{
+  "coverage/before": [
+    {
+      "id": "space",
+      "rank": 0,
+      "ms": 6388,
+      "count": 5,
+      "route": "mwmbl=empty, so360=cooldown, chinanews=nonempty"
+    },
+    {
+      "id": "museum",
+      "rank": 0,
+      "ms": 956,
+      "count": 2,
+      "route": "mwmbl=nonempty, so360=cooldown, chinanews=nonempty"
+    },
+    {
+      "id": "university",
+      "rank": 0,
+      "ms": 734,
+      "count": 5,
+      "route": "mwmbl=empty, so360=cooldown, chinanews=nonempty"
+    },
+    {
+      "id": "rail",
+      "rank": 0,
+      "ms": 790,
+      "count": 1,
+      "route": "mwmbl=empty, so360=cooldown, chinanews=nonempty"
+    },
+    {
+      "id": "standards",
+      "rank": 0,
+      "ms": 1078,
+      "count": 3,
+      "route": "mwmbl=nonempty, so360=cooldown, chinanews=nonempty"
+    },
+    {
+      "id": "science",
+      "rank": 1,
+      "ms": 1156,
+      "count": 5,
+      "route": "mwmbl=nonempty, so360=cooldown"
+    },
+    {
+      "id": "books",
+      "rank": 1,
+      "ms": 845,
+      "count": 3,
+      "route": "mwmbl=nonempty, so360=cooldown"
+    },
+    {
+      "id": "music",
+      "rank": 1,
+      "ms": 788,
+      "count": 1,
+      "route": "mwmbl=nonempty, so360=cooldown"
+    },
+    {
+      "id": "electronics",
+      "rank": 0,
+      "ms": 909,
+      "count": 0,
+      "route": "mwmbl=empty, so360=cooldown"
+    },
+    {
+      "id": "pcb",
+      "rank": 1,
+      "ms": 3,
+      "count": 5,
+      "route": "docs=nonempty"
+    },
+    {
+      "id": "package",
+      "rank": 1,
+      "ms": 473,
+      "count": 1,
+      "route": "pypi=nonempty"
+    },
+    {
+      "id": "crate",
+      "rank": 0,
+      "ms": 1094,
+      "count": 5,
+      "route": "mwmbl=nonempty, so360=cooldown"
+    },
+    {
+      "id": "repo",
+      "rank": 2,
+      "ms": 1349,
+      "count": 5,
+      "route": "github=nonempty, mwmbl=nonempty"
+    },
+    {
+      "id": "repo-zh",
+      "rank": 1,
+      "ms": 1370,
+      "count": 5,
+      "route": "github=empty, mwmbl=nonempty"
+    },
+    {
+      "id": "paper",
+      "rank": 0,
+      "ms": 1497,
+      "count": 5,
+      "route": "crossref=nonempty, arxiv=nonempty, openalex=nonempty"
+    },
+    {
+      "id": "preprint",
+      "rank": 1,
+      "ms": 388,
+      "count": 1,
+      "route": "arxiv=nonempty"
+    },
+    {
+      "id": "site",
+      "rank": 0,
+      "ms": 1664,
+      "count": 5,
+      "route": "mwmbl=nonempty, so360=cooldown"
+    },
+    {
+      "id": "site-zh",
+      "rank": 0,
+      "ms": 1866,
+      "count": 0,
+      "route": "mwmbl=empty, so360=cooldown, chinanews=empty"
+    }
+  ],
+  "coverage/after": [
+    {
+      "id": "space",
+      "rank": 0,
+      "ms": 859,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "museum",
+      "rank": 1,
+      "ms": 817,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "university",
+      "rank": 1,
+      "ms": 778,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "rail",
+      "rank": 1,
+      "ms": 2451,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "standards",
+      "rank": 2,
+      "ms": 4937,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "science",
+      "rank": 1,
+      "ms": 1493,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "books",
+      "rank": 1,
+      "ms": 953,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "music",
+      "rank": 1,
+      "ms": 720,
+      "count": 1,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "electronics",
+      "rank": 3,
+      "ms": 802,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "pcb",
+      "rank": 1,
+      "ms": 3,
+      "count": 5,
+      "route": "docs=nonempty"
+    },
+    {
+      "id": "package",
+      "rank": 1,
+      "ms": 413,
+      "count": 1,
+      "route": "pypi=nonempty"
+    },
+    {
+      "id": "crate",
+      "rank": 1,
+      "ms": 1553,
+      "count": 1,
+      "route": "crates=nonempty"
+    },
+    {
+      "id": "repo",
+      "rank": 1,
+      "ms": 586,
+      "count": 1,
+      "route": "github=nonempty"
+    },
+    {
+      "id": "repo-zh",
+      "rank": 1,
+      "ms": 523,
+      "count": 1,
+      "route": "github=nonempty"
+    },
+    {
+      "id": "paper",
+      "rank": 1,
+      "ms": 1525,
+      "count": 1,
+      "route": "crossref=nonempty"
+    },
+    {
+      "id": "preprint",
+      "rank": 1,
+      "ms": 266,
+      "count": 1,
+      "route": "arxiv=nonempty"
+    },
+    {
+      "id": "site",
+      "rank": 3,
+      "ms": 954,
+      "count": 4,
+      "route": "bingcn=nonempty, mwmbl=nonempty"
+    },
+    {
+      "id": "site-zh",
+      "rank": 1,
+      "ms": 908,
+      "count": 5,
+      "route": "bingcn=nonempty, mwmbl=empty"
+    }
+  ],
+  "coverage/blind": [
+    {
+      "id": "library",
+      "rank": 1,
+      "ms": 2276,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=blocked"
+    },
+    {
+      "id": "weather",
+      "rank": 0,
+      "ms": 831,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "tourism",
+      "rank": 1,
+      "ms": 1027,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "transport",
+      "rank": 1,
+      "ms": 1559,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "climate",
+      "rank": 0,
+      "ms": 1065,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "museum-en",
+      "rank": 0,
+      "ms": 896,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "hardware",
+      "rank": 0,
+      "ms": 780,
+      "count": 5,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty"
+    },
+    {
+      "id": "standards-en",
+      "rank": 2,
+      "ms": 1122,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "datasheet",
+      "rank": 0,
+      "ms": 880,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "literature",
+      "rank": 1,
+      "ms": 819,
+      "count": 1,
+      "route": "europepmc=nonempty"
+    },
+    {
+      "id": "software",
+      "rank": 1,
+      "ms": 523,
+      "count": 1,
+      "route": "github=nonempty"
+    },
+    {
+      "id": "libraries",
+      "rank": 1,
+      "ms": 842,
+      "count": 1,
+      "route": "crates=nonempty"
+    },
+    {
+      "id": "academic",
+      "rank": 1,
+      "ms": 252,
+      "count": 1,
+      "route": "arxiv=nonempty"
+    },
+    {
+      "id": "data",
+      "rank": 1,
+      "ms": 788,
+      "count": 1,
+      "route": "bingcn=nonempty, mwmbl=empty"
+    },
+    {
+      "id": "zh-doc",
+      "rank": 2,
+      "ms": 738,
+      "count": 3,
+      "route": "bingcn=nonempty, mwmbl=nonempty"
+    }
+  ],
+  "coverage/revised": [
+    {
+      "id": "library",
+      "rank": 1,
+      "ms": 2186,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "weather",
+      "rank": 0,
+      "ms": 995,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "tourism",
+      "rank": 1,
+      "ms": 1354,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "transport",
+      "rank": 1,
+      "ms": 904,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "climate",
+      "rank": 0,
+      "ms": 1953,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "museum-en",
+      "rank": 0,
+      "ms": 912,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "hardware",
+      "rank": 0,
+      "ms": 6674,
+      "count": 5,
+      "route": "docs=nonempty, mwmbl=timeout, bingcn=nonempty"
+    },
+    {
+      "id": "standards-en",
+      "rank": 2,
+      "ms": 1057,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "datasheet",
+      "rank": 1,
+      "ms": 1016,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "literature",
+      "rank": 1,
+      "ms": 849,
+      "count": 1,
+      "route": "europepmc=nonempty"
+    },
+    {
+      "id": "software",
+      "rank": 1,
+      "ms": 158,
+      "count": 1,
+      "route": "github=nonempty"
+    },
+    {
+      "id": "libraries",
+      "rank": 1,
+      "ms": 760,
+      "count": 1,
+      "route": "crates=nonempty"
+    },
+    {
+      "id": "academic",
+      "rank": 1,
+      "ms": 235,
+      "count": 1,
+      "route": "arxiv=nonempty"
+    },
+    {
+      "id": "data",
+      "rank": 1,
+      "ms": 1933,
+      "count": 1,
+      "route": "bingcn=nonempty, mwmbl=empty"
+    },
+    {
+      "id": "zh-doc",
+      "rank": 2,
+      "ms": 1081,
+      "count": 3,
+      "route": "bingcn=nonempty, mwmbl=nonempty"
+    }
+  ],
+  "live.local": [
+    {
+      "id": "mdn-zh",
+      "hit": 1,
+      "ms": 49,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "arxiv-zh",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "python-zh",
+      "hit": 2,
+      "ms": 1420,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "k8s-zh",
+      "hit": 1,
+      "ms": 15,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "git-zh",
+      "hit": 1,
+      "ms": 5,
+      "sources": 2,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "js-zh",
+      "hit": 1,
+      "ms": 18,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "postgres-zh",
+      "hit": 3,
+      "ms": 711,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "rust-en",
+      "hit": 2,
+      "ms": 4,
+      "sources": 2,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "rfc-en",
+      "hit": 1,
+      "ms": 3,
+      "sources": 1,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "sqlite-en",
+      "hit": 0,
+      "ms": 1378,
+      "sources": 3,
+      "route": "docs=empty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "go-en",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "node-en",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "ts-en",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "w3c-en",
+      "hit": 0,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "py-ja",
+      "hit": 2,
+      "ms": 934,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=empty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "css-ja",
+      "hit": 2,
+      "ms": 25,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "k8s-ja",
+      "hit": 1,
+      "ms": 12,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "git-ja",
+      "hit": 1,
+      "ms": 1063,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "dotnet-ja",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "vue-ja",
+      "hit": 1,
+      "ms": 3,
+      "sources": 1,
+      "route": "docs=nonempty",
+      "cached": false
+    }
+  ],
+  "pages.local": [
+    {
+      "url": "https://example.com/",
+      "ok": true,
+      "ms": 755,
+      "total": 172
+    },
+    {
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "ok": true,
+      "ms": 2000,
+      "total": 485562
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/controlflow.html",
+      "ok": true,
+      "ms": 303,
+      "total": 38886
+    },
+    {
+      "url": "https://git-scm.com/docs/git-status",
+      "ok": true,
+      "ms": 572,
+      "total": 29195
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/overview/",
+      "ok": true,
+      "ms": 433,
+      "total": 10559
+    },
+    {
+      "url": "https://www.postgresql.org/docs/current/tutorial.html",
+      "ok": true,
+      "ms": 1052,
+      "total": 7467
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+      "ok": true,
+      "ms": 299,
+      "total": 15098
+    },
+    {
+      "url": "https://doc.rust-lang.org/book/ch01-00-getting-started.html",
+      "ok": true,
+      "ms": 113,
+      "total": 333
+    },
+    {
+      "url": "https://www.typescriptlang.org/docs/handbook/2/objects.html",
+      "ok": true,
+      "ms": 743,
+      "total": 34874
+    },
+    {
+      "url": "https://nodejs.org/api/path.html",
+      "ok": true,
+      "ms": 594,
+      "total": 18284
+    },
+    {
+      "url": "https://react.dev/learn",
+      "ok": true,
+      "ms": 283,
+      "total": 13758
+    },
+    {
+      "url": "https://numpy.org/doc/stable/user/absolute_beginners.html",
+      "ok": true,
+      "ms": 978,
+      "total": 48951
+    },
+    {
+      "url": "https://pandas.pydata.org/docs/user_guide/10min.html",
+      "ok": true,
+      "ms": 729,
+      "total": 40752
+    },
+    {
+      "url": "https://nginx.org/en/docs/beginners_guide.html",
+      "ok": true,
+      "ms": 918,
+      "total": 13343
+    },
+    {
+      "url": "https://docs.kernel.org/admin-guide/index.html",
+      "ok": true,
+      "ms": 440,
+      "total": 9208
+    },
+    {
+      "url": "https://www.w3.org/TR/WCAG22/",
+      "ok": true,
+      "ms": 1167,
+      "total": 151866
+    },
+    {
+      "url": "https://curl.se/docs/manpage.html",
+      "ok": true,
+      "ms": 949,
+      "total": 271552
+    },
+    {
+      "url": "https://cmake.org/cmake/help/latest/manual/cmake.1.html",
+      "ok": true,
+      "ms": 1509,
+      "total": 73706
+    },
+    {
+      "url": "https://info.arxiv.org/help/api/basics.html",
+      "ok": true,
+      "ms": 1137,
+      "total": 13263
+    },
+    {
+      "url": "https://vuejs.org/guide/essentials/reactivity-fundamentals.html",
+      "ok": true,
+      "ms": 434,
+      "total": 17986
+    }
+  ],
+  "finalTechnical": [
+    {
+      "id": "mdn-zh",
+      "hit": 1,
+      "ms": 51,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "arxiv-zh",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "python-zh",
+      "hit": 2,
+      "ms": 1338,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "k8s-zh",
+      "hit": 1,
+      "ms": 14,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "git-zh",
+      "hit": 1,
+      "ms": 4,
+      "sources": 2,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "js-zh",
+      "hit": 1,
+      "ms": 18,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "postgres-zh",
+      "hit": 3,
+      "ms": 1000,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "rust-en",
+      "hit": 2,
+      "ms": 4,
+      "sources": 2,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "rfc-en",
+      "hit": 1,
+      "ms": 3,
+      "sources": 1,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "sqlite-en",
+      "hit": 0,
+      "ms": 2159,
+      "sources": 3,
+      "route": "docs=empty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "go-en",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "node-en",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "ts-en",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "w3c-en",
+      "hit": 0,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "py-ja",
+      "hit": 2,
+      "ms": 693,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=empty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "css-ja",
+      "hit": 2,
+      "ms": 24,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "k8s-ja",
+      "hit": 1,
+      "ms": 9,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "git-ja",
+      "hit": 1,
+      "ms": 839,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "dotnet-ja",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "vue-ja",
+      "hit": 1,
+      "ms": 3,
+      "sources": 1,
+      "route": "docs=nonempty",
+      "cached": false
+    }
+  ]
+}
