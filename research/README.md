@@ -18,6 +18,8 @@
 
 **路由和限制。** 支持中英日文字识别、关键词精简、有限的技术词双语映射。高分参考资料直接返回目录链接，不验证正文可用性。一般网页走 Mwmbl、必应中国直链和 360，技术查询使用本地目录、Mwmbl 和必应中国。site:域名 在返回时按主机边界过滤。中文新闻仅在新闻路由使用。专用查询可选 GitHub、npm、PyPI、Crossref、arXiv 或 Hugging Face。未启用第三方密钥、付费代理或托管模型回退。GitHub 组织/仓库、cargo add 包名、DOI、PMID 与 arXiv 编号优先走对应来源。失败时查看返回中的来源状态，不向其他服务重放被拒绝的页面。
 
+**核对引用。** research_compare 每份文档最多扫描 200 万个 UTF-16 代码单元，最多同时读三个不同主机。两轮可以复用文档，rounds[].evidence 列出引用编号。用 research_read 按 url、offset 和片段长度重读，比较 digest 与 documentHash，再比较原文片段的 UTF-8 SHA-256 与 rawHash。partial 表示扫描或提取不完整。标有 similarTo 的近似转载不参与跨站共同词统计。运行 `node research/evidence-check.mjs --public "$HOME\.dsh\profiles\desktop"` 联网复测固定 RFC 样本，结果写入 .research/evidence.local.json。部署前可追加 --installed-baseline 对照当前安装版。
+
 不要把口令、私有项目描述或含签名的 URL 当作公开搜索词。公开来源可能收到查询或改写后的关键词，需遵守站点条款。401、403、429 或被阻止的重定向会触发至少 15 分钟冷却。连续两次一般故障会暂时停用对应引擎，遵守更长的 Retry-After。成功缓存最多 64 项，常规有效 5 分钟，新闻结果缓存 1 分钟，订阅源内容缓存 5 分钟。查询键用 SHA-256，结果链接、标题和摘要仍可能包含敏感信息。状态落在 data/state.json，过期项在下次保存时清除。正文缓存只在进程内保留 3 分钟，最多六篇。切勿分享个人 profile 或备份。
 
 **正文边界。** 限标准端口的 HTTP(S)，拒绝内网地址，连接固定到已检查的公网地址，只跟随同源重定向。读取上限 12 MB，HTML 上限 4 MB。普通 PDF 最多 400 页，提取约 200 万字符后停止。遇到内容稀少且需要脚本的公开页面，经确认后用 research_read 的 render=true。仅对 react.dev、vuejs.org、docs.docker.com 和 www.typescriptlang.org 的 HTTPS 页面启用，使用无登录态 Chromium，禁止第三方资源、表单和网络 API。复杂应用依然可能无法还原。不给拒绝访问的页面重试。
