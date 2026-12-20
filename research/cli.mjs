@@ -8,7 +8,7 @@ const {values,positionals:[command,input]}=parseArgs({allowPositionals:true,opti
   profile:{type:'string'},data:{type:'string'},catalog:{type:'string'},offset:{type:'string'},
   length:{type:'string'},engines:{type:'string'},render:{type:'boolean'},
   python:{type:'string'},page:{type:'string'},ocr:{type:'boolean'},tables:{type:'boolean'},
-  noCache:{type:'boolean'},followUp:{type:'string'},url:{type:'string',multiple:true}
+  noCache:{type:'boolean'},newsHours:{type:'string'},followUp:{type:'string'},url:{type:'string',multiple:true}
 }})
 const root=resolve(values.data ?? '.research')
 if(command==='status'||command==='dashboard'){
@@ -23,7 +23,8 @@ if(command==='status'||command==='dashboard'){
   const catalog=values.catalog??(values.data?join(root,'catalog.local.json'):'catalog.local.json')
   const api=await service({root,profile:values.profile,catalog,python:values.python})
   try {
-    const r=command==='search'?await api.search({query:input,engines:values.engines?.split(','),noCache:values.noCache})
+    const r=command==='search'?await api.search({query:input,engines:values.engines?.split(','),noCache:values.noCache,
+      newsHours:values.newsHours===undefined?undefined:Number(values.newsHours)})
       :command==='read'?await api.read({url:input,offset:Number(values.offset??0),length:Number(values.length??16000),
         render:values.render,ocr:values.ocr,tables:values.tables,page:values.page===undefined?undefined:Number(values.page)})
       :command==='compare'?await api.deep({query:input,followUp:values.followUp,urls:values.url,maxPages:6})

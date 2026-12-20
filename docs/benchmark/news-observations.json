@@ -1,0 +1,145 @@
+{
+  "asOf": "2026-12-20T18:32:00.263Z",
+  "results": [
+    {
+      "id": "people",
+      "installed": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 12,
+        "ordered": true,
+        "newest": "2025-06-05T00:00:00.000Z"
+      },
+      "candidate": {
+        "outcome": "filtered",
+        "count": 0,
+        "invalid": 0,
+        "ordered": true,
+        "newest": null,
+        "excluded": {
+          "old": 100,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "ithome",
+      "installed": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-20T16:05:09.000Z"
+      },
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-20T16:05:09.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "chinanews",
+      "installed": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": false,
+        "newest": "2026-12-20T15:23:59.000Z"
+      },
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-20T15:23:59.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "oschina",
+      "installed": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-20T13:41:43.000Z"
+      },
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-20T13:41:43.000Z",
+        "excluded": {
+          "old": 1,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "news",
+      "installed": {
+        "outcome": "ok",
+        "count": 11,
+        "invalid": 0,
+        "ordered": false,
+        "newest": "2026-12-20T16:59:16.000Z"
+      },
+      "candidate": {
+        "outcome": "ok",
+        "count": 11,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-20T16:59:16.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "cnworld",
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-20T13:35:50.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "npr",
+      "candidate": {
+        "outcome": "ok",
+        "count": 10,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-20T17:02:00.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    }
+  ]
+}

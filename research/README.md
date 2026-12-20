@@ -4,11 +4,13 @@
 
 ## 常用入口
 
+**新闻时效。** 用 multi_search 查询“国际气候新闻”，或指定 engines 为 ["cnworld","npr"]。六个 RSS 来源在本地过滤近期条目，部分主题支持中英同义词。news 通过 Hacker News 查询，submittedAt 表示投稿时间。纯新闻检索按时间倒序，默认过去七天，“最新”取过去 24 小时，“今天”和“本周”按本机日历从零点或周一零点算起。可设置 newsHours 为 1 至 720 的整数覆盖默认值。RSS 无法保证覆盖所选时段。newsWindow.excluded 统计超期、缺失有效时间和未来记录。混合普通网页时只过滤新闻源。
+
 | 工具 | 用途 |
 |---|---|
 | `web_search` | 识别技术术语、语言、RFC 编号、论文或包名。明确的参考资料优先在本地查找。其余查询可能发往外部。 |
 | `multi_search` | 参数 query、maxResults 和可选 engines。指定 `["docs"]` 可强制离线查目录。最多指定三个来源。noCache=true 跳过检索结果缓存的读写，仍遵守冷却和 RSS 本地缓存。seenIn 仅表示不同引擎收录。 |
-| `platform_search` | 指定 platform 和 query，可选 github、npm、pypi、wikipedia、stackoverflow、hn、huggingface、crossref、arxiv、openalex、europepmc、crates、news、ithome、oschina、people、chinanews。PyPI 用精确包名。中文新闻在近期 RSS 条目中本地过滤，可能没有历史结果。 |
+| `platform_search` | 指定 platform 和 query，可选 github、npm、pypi、wikipedia、stackoverflow、hn、huggingface、crossref、arxiv、openalex、europepmc、crates、news、ithome、oschina、people、chinanews、cnworld、npr。PyPI 用精确包名。 |
 | `research_compare` | query 可配 followUp，默认读 4 页，maxPages 上限 6。提供 urls 时只查这些地址。返回原文片段、偏移、时间、摘要哈希和失败原因。跨域词语重合不能证明来源独立或结论一致。 |
 | `research_library` | 用户明确要求后用 remember 和 url 保存，forget 和 url 删除。find 和 query 只查本地。最多 200 个无查询参数的公开地址，每篇最多 36000 字符，partial 标记未存完的页面。 |
 | `web_fetch` | 读取直接可访问的公开 HTML、文本、PDF 或 Office 文档。默认返回前 24000 字符。 |
@@ -107,5 +109,15 @@ node research/cli.mjs compare "asyncio" --url https://docs.python.org/3/library/
 ```
 
 coverage 的 sample 用已安装目录运行 18 道来源题，不调用模型。--holdout 运行另 15 题，使用已安装的 Python 环境以及 .research 内相互匹配的候选目录、向量和模型。两者结果写入 .research/coverage，文件名取自标签。对照记录见[项目记录](../PROJECT-RECORD.md)。
+
+已有完整目录时可在 catalog.mjs 命令末尾追加 `--topics=go,docker,wcag`，只补取指定主题的缺失入口。修改目录后必须同步重建向量。
+
+以下命令依次复测安装目录的中日文定位、附加题首条正文和新闻时间。后两条联网，结果写入 .research。第一条使用工作区代码和已安装模型，不写桌面搜索历史。
+
+```powershell
+node research/language-check.mjs "$p" languages
+node research/language-check.mjs "$p" extra "$p\local-research\data" --extra --public
+node research/news-check.mjs --public "$p"
+```
 
 [独立配置示例](overlay.yml) 供纯 DSH base 和 web-app 的隔离 profile 使用。依赖须由宿主或 profile 提供，目录结构按照安装脚本准备。已有 Union 和 Playwright 的用户通过迁移脚本处理，避免重复条目。

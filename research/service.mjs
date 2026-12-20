@@ -9,7 +9,7 @@ import { deepResearch } from './evidence.mjs'
 import { cleanUrl } from './network.mjs'
 import { analyze,lookupDocs } from './rank.mjs'
 
-export async function service({root,profile,catalog=join(root,'catalog.local.json'),python}) {
+export async function service({root,profile,catalog=join(root,'catalog.local.json'),python,stateDir=root}) {
   const deps=dependencies(profile)
   const {load}=await deps('cheerio')
   const paper=createArxivClient({timeoutMs:5000})
@@ -51,7 +51,7 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
       for(const [index,row] of rows.entries())if(!row.seenIn.includes('docs'))rows[index]=sorted[pos++].row
     } catch {signal?.throwIfAborted();fallbacks.rerank++}
   }
-  const engine=createSearch({items,drivers,dir:root,revision:['official',builtAt,!!aligned,!!processor],timeout:6500,rerank:processor?rerank:null,diagnostics})
+  const engine=createSearch({items,drivers,dir:stateDir,revision:['official',builtAt,!!aligned,!!processor],timeout:6500,rerank:processor?rerank:null,diagnostics})
   async function library({action,query,url},signal){
     if(!processor)throw Error('Local index unavailable')
     if(action==='find')return processor.call('library',{action,query:analyze(query).raw},signal)

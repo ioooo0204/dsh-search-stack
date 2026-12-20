@@ -26,6 +26,7 @@ export const books = [
   ['node.js','https://nodejs.org/api/'],
   ['typescript','https://www.typescriptlang.org/docs/handbook/intro.html'],
   ['go','https://go.dev/doc/'],
+  ['go','https://go.dev/doc/effective_go'],
   ['go','https://golang.google.cn/doc/'],
   ['go','https://golang.google.cn/ref/spec'],
   ['mysql','https://dev.mysql.com/doc/refman/8.4/en/'],
@@ -74,11 +75,14 @@ export const books = [
   ['mdn','https://developer.mozilla.org/{lang}/docs/Web/JavaScript/Reference/Global_Objects/Promise',['zh-CN','ja','en-US']],
   ['c#','https://learn.microsoft.com/{lang}/dotnet/csharp/asynchronous-programming/',['zh-cn','ja-jp','en-us']],
   ['wcag','https://www.w3.org/WAI/WCAG22/Understanding/'],
+  ['wcag','https://www.w3.org/TR/WCAG22/'],
   ['arxiv','https://info.arxiv.org/help/api/index.html'],
   ['pandas','https://pandas.pydata.org/docs/user_guide/index.html'],
   ['numpy','https://numpy.org/doc/stable/user/index.html'],
   ['pytorch','https://docs.pytorch.org/docs/stable/index.html'],
   ['docker','https://docs.docker.com/manuals/'],
+  ['docker','https://docs.docker.com/learn/content/'],
+  ['docker','https://docs.docker.com/learn/paths/get-started-with-docker-containers/'],
   ['react','https://react.dev/learn'],
   ['redis','https://redis.io/docs/latest/'],
   ['linux','https://docs.kernel.org/'],
@@ -168,6 +172,12 @@ export function links(seed, $, base) {
   const heading = (seed.collection?$('title').first().text().trim():'')||$('h1').first().text().trim() || $('title').text().trim()
   if(seed.collection && (!heading || /验证码|访问受限|安全检查|robot check|page not found|not available|^404/i.test(heading)))return []
   if (heading) pages.set(base, { ...seed, url: base, title: heading.slice(0,120), terms: '' })
+  if(!seed.collection&&heading){
+    const sections=$('main h2,main h3,main h4,article h2,article h3,article h4,section h3,section h4')
+      .slice(0,240).toArray().map(el=>$(el).text().replace(/\s+/g,' ').trim().slice(0,110))
+      .filter(s=>s.length>=3)
+    if(sections.length)pages.get(base).sections=[...new Set(sections)]
+  }
   $('a[href]').each((_, el) => {
     const title = $(el).text().replace(/\s+/g,' ').trim().slice(0,120)
     if (title.length < 2) return
@@ -187,11 +197,11 @@ export function links(seed, $, base) {
   })
   return [...pages.values()].filter(r=>!seed.collection||durable({...r,index:base})).slice(0,seed.collection?240:2500)
 }
-export async function build(output, load, get = request) {
+export async function build(output, load, get = request,selected) {
   let previous = []
   try { previous = JSON.parse(await readFile(output,'utf8')).items } catch (e) { if (e.code !== 'ENOENT') throw e }
-  const groups = Map.groupBy(seeds.filter(s => !previous.some(r => r.index === s.url) ||
-    process.argv.includes('--refresh')), s => new URL(s.url).hostname)
+  const groups = Map.groupBy(seeds.filter(s => (!selected||selected.has(s.topic))&&
+    (!previous.some(r => r.index === s.url) || process.argv.includes('--refresh'))), s => new URL(s.url).hostname)
   const queue = [...groups.values()]
   const records = new Map()
   async function worker() {
@@ -222,5 +232,6 @@ export async function build(output, load, get = request) {
 }
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   const { load } = await dependencies(process.argv[3])('cheerio')
-  await build(process.argv[2] ?? 'catalog.local.json', load)
+  const topics=process.argv.slice(4).find(arg=>arg.startsWith('--topics='))?.slice(9)
+  await build(process.argv[2] ?? 'catalog.local.json', load,request,topics?new Set(topics.split(',')):null)
 }

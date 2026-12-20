@@ -45,3 +45,21 @@ test('preserve diacritics and non-Latin terms when rewriting web queries',()=>{
     assert.ok(p.terms.some(t=>/[^\x00-\x7f]/.test(t)))
   }
 })
+
+test('translate full phrases once and keep native exact headings above English equivalents',()=>{
+  assert.deepEqual(analyze('PostgreSQL 窗口函数').translations,['window function'])
+  assert.deepEqual(analyze('Node.js ファイルシステム').translations,['file system'])
+  const rows=['zh','en'].map(lang=>{
+    const seed=seeds.find(s=>s.topic==='kubernetes'&&s.lang===lang)
+    return {...seed,index:seed.url,title:lang==='zh'?'容器':'Containers',terms:''}
+  })
+  assert.equal(lookupDocs(analyze('Kubernetes 容器',makeIndex(rows)))[0].title,'容器')
+})
+test('a real numbered subsection or article heading can surface its parent page',()=>{
+  const seed=seeds.find(s=>s.topic==='python'&&s.lang==='zh')
+  const doc={...seed,index:seed.url,title:'第九章',terms:' 9.8. 迭代器 9.9. 生成器'}
+  assert.match(lookupDocs(analyze('Python 生成器',makeIndex([doc])))[0].title,/生成器/)
+  const go=seeds.find(s=>s.topic==='go')
+  const article={...go,index:go.url,title:'Guide',terms:'',sections:['Concurrency']}
+  assert.equal(lookupDocs(analyze('Go 并发',makeIndex([article])))[0].title,'Guide · Concurrency')
+})

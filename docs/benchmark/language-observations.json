@@ -1,0 +1,690 @@
+{
+  "lexical": [
+    {
+      "query": "Rust 所有权",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+      "matched": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+      "before": 0
+    },
+    {
+      "query": "Rust 生命周期",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch10-00-generics.html",
+      "matched": "https://doc.rust-lang.org/book/ch10-00-generics.html",
+      "before": 0
+    },
+    {
+      "query": "Rust 借用",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html",
+      "matched": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html",
+      "before": 0
+    },
+    {
+      "query": "React 状态管理",
+      "rank": 1,
+      "first": "https://react.dev/learn/managing-state",
+      "matched": "https://react.dev/learn/managing-state",
+      "before": 0
+    },
+    {
+      "query": "React 副作用",
+      "rank": 1,
+      "first": "https://react.dev/learn/synchronizing-with-effects",
+      "matched": "https://react.dev/learn/synchronizing-with-effects",
+      "before": 0
+    },
+    {
+      "query": "Go 并发",
+      "rank": 1,
+      "first": "https://go.dev/doc/effective_go",
+      "matched": "https://go.dev/doc/effective_go",
+      "before": 0
+    },
+    {
+      "query": "Node.js 文件系统",
+      "rank": 1,
+      "first": "https://nodejs.org/api/fs.html",
+      "matched": "https://nodejs.org/api/fs.html",
+      "before": 0
+    },
+    {
+      "query": "PostgreSQL 窗口函数",
+      "rank": 1,
+      "first": "https://www.postgresql.org/docs/current/tutorial-window.html",
+      "matched": "https://www.postgresql.org/docs/current/tutorial-window.html",
+      "before": 0
+    },
+    {
+      "query": "PostgreSQL 外键",
+      "rank": 1,
+      "first": "https://www.postgresql.org/docs/current/tutorial-fk.html",
+      "matched": "https://www.postgresql.org/docs/current/tutorial-fk.html",
+      "before": 0
+    },
+    {
+      "query": "JavaScript 闭包",
+      "rank": 1,
+      "first": "https://javascript.info/closure",
+      "matched": "https://javascript.info/closure",
+      "before": 0
+    },
+    {
+      "query": "JavaScript 原型链",
+      "rank": 1,
+      "first": "https://javascript.info/prototypes",
+      "matched": "https://javascript.info/prototypes",
+      "before": 0
+    },
+    {
+      "query": "Vue 计算属性",
+      "rank": 1,
+      "first": "https://vuejs.org/guide/essentials/computed",
+      "matched": "https://vuejs.org/guide/essentials/computed",
+      "before": 0
+    },
+    {
+      "query": "Vue 侦听器",
+      "rank": 1,
+      "first": "https://vuejs.org/guide/essentials/watchers",
+      "matched": "https://vuejs.org/guide/essentials/watchers",
+      "before": 0
+    },
+    {
+      "query": "TypeScript 泛型",
+      "rank": 1,
+      "first": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+      "matched": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+      "before": 0
+    },
+    {
+      "query": "CSS 弹性布局",
+      "rank": 1,
+      "first": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts",
+      "matched": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts",
+      "before": 0
+    },
+    {
+      "query": "Python 生成器",
+      "rank": 1,
+      "first": "https://docs.python.org/zh-cn/3/tutorial/classes.html",
+      "matched": "https://docs.python.org/zh-cn/3/tutorial/classes.html",
+      "before": 0
+    },
+    {
+      "query": "Python 上下文管理器",
+      "rank": 1,
+      "first": "https://docs.python.org/zh-cn/3/library/contextlib.html",
+      "matched": "https://docs.python.org/zh-cn/3/library/contextlib.html",
+      "before": 1
+    },
+    {
+      "query": "Kubernetes 容器",
+      "rank": 1,
+      "first": "https://kubernetes.io/zh-cn/docs/concepts/containers/",
+      "matched": "https://kubernetes.io/zh-cn/docs/concepts/containers/",
+      "before": 1
+    },
+    {
+      "query": "Git 合并冲突",
+      "rank": 1,
+      "first": "https://git-scm.com/book/zh/v2/Git-%e5%b7%a5%e5%85%b7-%e9%ab%98%e7%ba%a7%e5%90%88%e5%b9%b6",
+      "matched": "https://git-scm.com/book/zh/v2/Git-%e5%b7%a5%e5%85%b7-%e9%ab%98%e7%ba%a7%e5%90%88%e5%b9%b6",
+      "before": 1
+    },
+    {
+      "query": "SQLite 外键",
+      "rank": 0,
+      "before": 0
+    },
+    {
+      "query": "Docker 镜像",
+      "rank": 1,
+      "first": "https://docs.docker.com/learn/paths/build-and-share-your-own-images/",
+      "matched": "https://docs.docker.com/learn/paths/build-and-share-your-own-images/",
+      "before": 0
+    },
+    {
+      "query": "Rust 所有権",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+      "matched": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+      "before": 0
+    },
+    {
+      "query": "Rust ライフタイム",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch10-00-generics.html",
+      "matched": "https://doc.rust-lang.org/book/ch10-00-generics.html",
+      "before": 0
+    },
+    {
+      "query": "React 状態管理",
+      "rank": 1,
+      "first": "https://react.dev/learn/managing-state",
+      "matched": "https://react.dev/learn/managing-state",
+      "before": 0
+    },
+    {
+      "query": "Node.js ファイルシステム",
+      "rank": 1,
+      "first": "https://nodejs.org/api/fs.html",
+      "matched": "https://nodejs.org/api/fs.html",
+      "before": 0
+    },
+    {
+      "query": "JavaScript クロージャ",
+      "rank": 1,
+      "first": "https://javascript.info/closure",
+      "matched": "https://javascript.info/closure",
+      "before": 0
+    },
+    {
+      "query": "PostgreSQL 外部キー",
+      "rank": 1,
+      "first": "https://www.postgresql.org/docs/current/tutorial-fk.html",
+      "matched": "https://www.postgresql.org/docs/current/tutorial-fk.html",
+      "before": 0
+    },
+    {
+      "query": "Vue 算出プロパティ",
+      "rank": 1,
+      "first": "https://ja.vuejs.org/guide/essentials/computed.html",
+      "matched": "https://ja.vuejs.org/guide/essentials/computed.html",
+      "before": 1
+    },
+    {
+      "query": "TypeScript ジェネリクス",
+      "rank": 1,
+      "first": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+      "matched": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+      "before": 0
+    },
+    {
+      "query": "CSS フレックスボックス",
+      "rank": 1,
+      "first": "https://developer.mozilla.org/ja/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts",
+      "matched": "https://developer.mozilla.org/ja/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts",
+      "before": 0
+    }
+  ],
+  "semantic": [
+    {
+      "query": "Rust 所有权",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+      "matched": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+      "before": 0
+    },
+    {
+      "query": "Rust 生命周期",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch10-00-generics.html",
+      "matched": "https://doc.rust-lang.org/book/ch10-00-generics.html",
+      "before": 2
+    },
+    {
+      "query": "Rust 借用",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html",
+      "matched": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html",
+      "before": 0
+    },
+    {
+      "query": "React 状态管理",
+      "rank": 1,
+      "first": "https://react.dev/learn/managing-state",
+      "matched": "https://react.dev/learn/managing-state",
+      "before": 2
+    },
+    {
+      "query": "React 副作用",
+      "rank": 1,
+      "first": "https://react.dev/learn/synchronizing-with-effects",
+      "matched": "https://react.dev/learn/synchronizing-with-effects",
+      "before": 2
+    },
+    {
+      "query": "Go 并发",
+      "rank": 1,
+      "first": "https://go.dev/doc/effective_go",
+      "matched": "https://go.dev/doc/effective_go",
+      "before": 0
+    },
+    {
+      "query": "Node.js 文件系统",
+      "rank": 1,
+      "first": "https://nodejs.org/api/fs.html",
+      "matched": "https://nodejs.org/api/fs.html",
+      "before": 1
+    },
+    {
+      "query": "PostgreSQL 窗口函数",
+      "rank": 1,
+      "first": "https://www.postgresql.org/docs/current/tutorial-window.html",
+      "matched": "https://www.postgresql.org/docs/current/tutorial-window.html",
+      "before": 0
+    },
+    {
+      "query": "PostgreSQL 外键",
+      "rank": 1,
+      "first": "https://www.postgresql.org/docs/current/tutorial-fk.html",
+      "matched": "https://www.postgresql.org/docs/current/tutorial-fk.html",
+      "before": 2
+    },
+    {
+      "query": "JavaScript 闭包",
+      "rank": 1,
+      "first": "https://javascript.info/closure",
+      "matched": "https://javascript.info/closure",
+      "before": 1
+    },
+    {
+      "query": "JavaScript 原型链",
+      "rank": 1,
+      "first": "https://javascript.info/prototypes",
+      "matched": "https://javascript.info/prototypes",
+      "before": 3
+    },
+    {
+      "query": "Vue 计算属性",
+      "rank": 1,
+      "first": "https://vuejs.org/guide/essentials/computed",
+      "matched": "https://vuejs.org/guide/essentials/computed",
+      "before": 1
+    },
+    {
+      "query": "Vue 侦听器",
+      "rank": 1,
+      "first": "https://vuejs.org/guide/essentials/watchers",
+      "matched": "https://vuejs.org/guide/essentials/watchers",
+      "before": 1
+    },
+    {
+      "query": "TypeScript 泛型",
+      "rank": 1,
+      "first": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+      "matched": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+      "before": 0
+    },
+    {
+      "query": "CSS 弹性布局",
+      "rank": 1,
+      "first": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts",
+      "matched": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts",
+      "before": 1
+    },
+    {
+      "query": "Python 生成器",
+      "rank": 1,
+      "first": "https://docs.python.org/zh-cn/3/tutorial/classes.html",
+      "matched": "https://docs.python.org/zh-cn/3/tutorial/classes.html",
+      "before": 0
+    },
+    {
+      "query": "Python 上下文管理器",
+      "rank": 1,
+      "first": "https://docs.python.org/zh-cn/3/library/contextlib.html",
+      "matched": "https://docs.python.org/zh-cn/3/library/contextlib.html",
+      "before": 1
+    },
+    {
+      "query": "Kubernetes 容器",
+      "rank": 1,
+      "first": "https://kubernetes.io/zh-cn/docs/concepts/containers/",
+      "matched": "https://kubernetes.io/zh-cn/docs/concepts/containers/",
+      "before": 1
+    },
+    {
+      "query": "Git 合并冲突",
+      "rank": 1,
+      "first": "https://git-scm.com/book/zh/v2/Git-%e5%b7%a5%e5%85%b7-%e9%ab%98%e7%ba%a7%e5%90%88%e5%b9%b6",
+      "matched": "https://git-scm.com/book/zh/v2/Git-%e5%b7%a5%e5%85%b7-%e9%ab%98%e7%ba%a7%e5%90%88%e5%b9%b6",
+      "before": 1
+    },
+    {
+      "query": "SQLite 外键",
+      "rank": 0,
+      "before": 0
+    },
+    {
+      "query": "Docker 镜像",
+      "rank": 1,
+      "first": "https://docs.docker.com/learn/paths/build-and-share-your-own-images/",
+      "matched": "https://docs.docker.com/learn/paths/build-and-share-your-own-images/",
+      "before": 0
+    },
+    {
+      "query": "Rust 所有権",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+      "matched": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+      "before": 3
+    },
+    {
+      "query": "Rust ライフタイム",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch10-00-generics.html",
+      "matched": "https://doc.rust-lang.org/book/ch10-00-generics.html",
+      "before": 1
+    },
+    {
+      "query": "React 状態管理",
+      "rank": 1,
+      "first": "https://react.dev/learn/managing-state",
+      "matched": "https://react.dev/learn/managing-state",
+      "before": 1
+    },
+    {
+      "query": "Node.js ファイルシステム",
+      "rank": 1,
+      "first": "https://nodejs.org/api/fs.html",
+      "matched": "https://nodejs.org/api/fs.html",
+      "before": 1
+    },
+    {
+      "query": "JavaScript クロージャ",
+      "rank": 1,
+      "first": "https://javascript.info/closure",
+      "matched": "https://javascript.info/closure",
+      "before": 0
+    },
+    {
+      "query": "PostgreSQL 外部キー",
+      "rank": 1,
+      "first": "https://www.postgresql.org/docs/current/tutorial-fk.html",
+      "matched": "https://www.postgresql.org/docs/current/tutorial-fk.html",
+      "before": 1
+    },
+    {
+      "query": "Vue 算出プロパティ",
+      "rank": 1,
+      "first": "https://ja.vuejs.org/guide/essentials/computed.html",
+      "matched": "https://ja.vuejs.org/guide/essentials/computed.html",
+      "before": 1
+    },
+    {
+      "query": "TypeScript ジェネリクス",
+      "rank": 1,
+      "first": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+      "matched": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+      "before": 1
+    },
+    {
+      "query": "CSS フレックスボックス",
+      "rank": 1,
+      "first": "https://developer.mozilla.org/ja/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts",
+      "matched": "https://developer.mozilla.org/ja/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts",
+      "before": 1
+    }
+  ],
+  "first": [
+    {
+      "query": "Rust 迭代器",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch13-02-iterators.html",
+      "matched": "https://doc.rust-lang.org/book/ch13-02-iterators.html",
+      "read": {
+        "ok": true,
+        "digest": "10ca8a8eb56c720f820a760f8cc069f7011310344bc96aa31325c33f10291452",
+        "total": 11471
+      }
+    },
+    {
+      "query": "Rust 模式匹配",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch06-00-enums.html",
+      "matched": "https://doc.rust-lang.org/book/ch06-00-enums.html",
+      "read": {
+        "ok": true,
+        "digest": "8dad776ef052079e8668a092c8e4186660bf1e470b7d4562c78cd5f6a8e85efe",
+        "total": 709
+      }
+    },
+    {
+      "query": "JavaScript 作用域",
+      "rank": 1,
+      "first": "https://javascript.info/closure",
+      "matched": "https://javascript.info/closure",
+      "read": {
+        "ok": true,
+        "digest": "2d5dba00c94081ad429b0d4a29b2c9e4a89b713e13d031adf7a4b360cb5437aa",
+        "total": 28356
+      }
+    },
+    {
+      "query": "TypeScript 类型推断",
+      "rank": 1,
+      "first": "https://www.typescriptlang.org/docs/handbook/type-inference.html",
+      "matched": "https://www.typescriptlang.org/docs/handbook/type-inference.html",
+      "read": {
+        "ok": true,
+        "digest": "f12d15ac2c00b3a36e3c6df76ace08e0da816ada2f52c5dc29f763696dc149b0",
+        "total": 5727
+      }
+    },
+    {
+      "query": "Node.js 子进程",
+      "rank": 1,
+      "first": "https://nodejs.org/api/child_process.html",
+      "matched": "https://nodejs.org/api/child_process.html",
+      "read": {
+        "ok": true,
+        "digest": "99ddaec504f8082346c738ff1654740f7d6ac70b93f427e0e1491e317fcd359d",
+        "total": 96118
+      }
+    },
+    {
+      "query": "PostgreSQL 触发器",
+      "rank": 1,
+      "first": "https://www.postgresql.org/docs/current/triggers.html",
+      "matched": "https://www.postgresql.org/docs/current/triggers.html",
+      "read": {
+        "ok": true,
+        "digest": "0fa01452af3602834b8beed9731d678f1c9ce5db82e0534f42e341c047d20d65",
+        "total": 5666
+      }
+    },
+    {
+      "query": "Vue 表单",
+      "rank": 1,
+      "first": "https://vuejs.org/guide/essentials/forms",
+      "matched": "https://vuejs.org/guide/essentials/forms",
+      "read": {
+        "ok": true,
+        "digest": "c9816b7bf22d493af82dfac54caaf8a7598c2534a3ceaffd40406c43ebb681a6",
+        "total": 9314
+      }
+    },
+    {
+      "query": "React 组件",
+      "rank": 1,
+      "first": "https://react.dev/learn/your-first-component",
+      "matched": "https://react.dev/learn/your-first-component",
+      "read": {
+        "ok": true,
+        "digest": "7733cc97bb923b7b7fd8e0d2492083b1e4705fd054a09abc3c507b11f5515c6c",
+        "total": 9498
+      }
+    },
+    {
+      "query": "Rust 構造体",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch05-00-structs.html",
+      "matched": "https://doc.rust-lang.org/book/ch05-00-structs.html",
+      "read": {
+        "ok": true,
+        "digest": "9d94c4b34d68007617d79602920e79c7367d150da7f56ea629326d7799c22fcf",
+        "total": 909
+      }
+    },
+    {
+      "query": "Node.js バッファ",
+      "rank": 1,
+      "first": "https://nodejs.org/api/buffer.html",
+      "matched": "https://nodejs.org/api/buffer.html",
+      "read": {
+        "ok": true,
+        "digest": "7bae0dedc7856a5cdf8e66ddfca3d6660a46806ef73dfbec4cab7f0201f98855",
+        "total": 169027
+      }
+    },
+    {
+      "query": "JavaScript 継承",
+      "rank": 1,
+      "first": "https://javascript.info/prototypes",
+      "matched": "https://javascript.info/prototypes",
+      "read": {
+        "ok": true,
+        "digest": "7ab06922264dffff6e64a11b5700b4e2df8965cea05c5df5516fb949b4b8878d",
+        "total": 603
+      }
+    },
+    {
+      "query": "Vue コンポーネント",
+      "rank": 2,
+      "first": "https://ja.vuejs.org/guide/extras/web-components.html",
+      "matched": "https://ja.vuejs.org/guide/components/async.html",
+      "read": {
+        "ok": false,
+        "digest": "a16a34cb795e8a8f86c8b093a8dd33c95114a6c465d7275aa2828af131e31e60",
+        "total": 15802
+      }
+    }
+  ],
+  "adjusted": [
+    {
+      "query": "Rust 迭代器",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch13-02-iterators.html",
+      "matched": "https://doc.rust-lang.org/book/ch13-02-iterators.html",
+      "read": {
+        "ok": true,
+        "digest": "10ca8a8eb56c720f820a760f8cc069f7011310344bc96aa31325c33f10291452",
+        "total": 11471
+      }
+    },
+    {
+      "query": "Rust 模式匹配",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch06-00-enums.html",
+      "matched": "https://doc.rust-lang.org/book/ch06-00-enums.html",
+      "read": {
+        "ok": true,
+        "digest": "8dad776ef052079e8668a092c8e4186660bf1e470b7d4562c78cd5f6a8e85efe",
+        "total": 709
+      }
+    },
+    {
+      "query": "JavaScript 作用域",
+      "rank": 1,
+      "first": "https://javascript.info/closure",
+      "matched": "https://javascript.info/closure",
+      "read": {
+        "ok": true,
+        "digest": "2d5dba00c94081ad429b0d4a29b2c9e4a89b713e13d031adf7a4b360cb5437aa",
+        "total": 28356
+      }
+    },
+    {
+      "query": "TypeScript 类型推断",
+      "rank": 1,
+      "first": "https://www.typescriptlang.org/docs/handbook/type-inference.html",
+      "matched": "https://www.typescriptlang.org/docs/handbook/type-inference.html",
+      "read": {
+        "ok": true,
+        "digest": "f12d15ac2c00b3a36e3c6df76ace08e0da816ada2f52c5dc29f763696dc149b0",
+        "total": 5727
+      }
+    },
+    {
+      "query": "Node.js 子进程",
+      "rank": 1,
+      "first": "https://nodejs.org/api/child_process.html",
+      "matched": "https://nodejs.org/api/child_process.html",
+      "read": {
+        "ok": true,
+        "digest": "99ddaec504f8082346c738ff1654740f7d6ac70b93f427e0e1491e317fcd359d",
+        "total": 96118
+      }
+    },
+    {
+      "query": "PostgreSQL 触发器",
+      "rank": 1,
+      "first": "https://www.postgresql.org/docs/current/triggers.html",
+      "matched": "https://www.postgresql.org/docs/current/triggers.html",
+      "read": {
+        "ok": true,
+        "digest": "0fa01452af3602834b8beed9731d678f1c9ce5db82e0534f42e341c047d20d65",
+        "total": 5666
+      }
+    },
+    {
+      "query": "Vue 表单",
+      "rank": 1,
+      "first": "https://vuejs.org/guide/essentials/forms",
+      "matched": "https://vuejs.org/guide/essentials/forms",
+      "read": {
+        "ok": true,
+        "digest": "c9816b7bf22d493af82dfac54caaf8a7598c2534a3ceaffd40406c43ebb681a6",
+        "total": 9314
+      }
+    },
+    {
+      "query": "React 组件",
+      "rank": 1,
+      "first": "https://react.dev/learn/your-first-component",
+      "matched": "https://react.dev/learn/your-first-component",
+      "read": {
+        "ok": true,
+        "digest": "7733cc97bb923b7b7fd8e0d2492083b1e4705fd054a09abc3c507b11f5515c6c",
+        "total": 9498
+      }
+    },
+    {
+      "query": "Rust 構造体",
+      "rank": 1,
+      "first": "https://doc.rust-lang.org/book/ch05-00-structs.html",
+      "matched": "https://doc.rust-lang.org/book/ch05-00-structs.html",
+      "read": {
+        "ok": true,
+        "digest": "9d94c4b34d68007617d79602920e79c7367d150da7f56ea629326d7799c22fcf",
+        "total": 909
+      }
+    },
+    {
+      "query": "Node.js バッファ",
+      "rank": 1,
+      "first": "https://nodejs.org/api/buffer.html",
+      "matched": "https://nodejs.org/api/buffer.html",
+      "read": {
+        "ok": true,
+        "digest": "7bae0dedc7856a5cdf8e66ddfca3d6660a46806ef73dfbec4cab7f0201f98855",
+        "total": 169027
+      }
+    },
+    {
+      "query": "JavaScript 継承",
+      "rank": 1,
+      "first": "https://javascript.info/prototypes",
+      "matched": "https://javascript.info/prototypes",
+      "read": {
+        "ok": true,
+        "digest": "7ab06922264dffff6e64a11b5700b4e2df8965cea05c5df5516fb949b4b8878d",
+        "total": 603
+      }
+    },
+    {
+      "query": "Vue コンポーネント",
+      "rank": 1,
+      "first": "https://ja.vuejs.org/guide/essentials/component-basics.html",
+      "matched": "https://ja.vuejs.org/guide/essentials/component-basics.html",
+      "read": {
+        "ok": true,
+        "digest": "92e0467f1fea2952a5fc0e8808b8a0ecf807fb2a57c2e8d1d70806a1cf716a49",
+        "total": 12526
+      }
+    }
+  ]
+}

@@ -16,7 +16,37 @@ const bilingual = {
   グリッド:'grid', 非同期:'async', ブランチ:'branch', 反復:'loop', データ:'data',
   门票:'admission',票价:'admission',开放时间:'hours',馆藏:'collection',展览:'exhibition',
   科普:'education',统计数据:'data',火星:'mars',月球:'moon',内核:'kernel',
-  加速器:'accelerator',图书馆:'library',アクセス:'access',営業時間:'hours'
+  加速器:'accelerator',图书馆:'library',アクセス:'access',営業時間:'hours',
+  所有权:'ownership',所有権:'ownership',生命周期:'lifetime',ライフタイム:'lifetime',
+  借用:'borrowing',模式匹配:'pattern matching',パターンマッチ:'pattern matching',
+  枚举:'enum',列挙型:'enum',结构体:'struct',構造体:'struct',迭代器:'iterator',イテレータ:'iterator',
+  泛型:'generic',ジェネリクス:'generic',接口:'interface',インターフェース:'interface',
+  继承:'inheritance',継承:'inheritance',类型推断:'type inference',型推論:'type inference',
+  闭包:'closure',クロージャ:'closure',原型链:'prototype',プロトタイプ:'prototype',
+  作用域:'scope',スコープ:'scope',模块:'module',モジュール:'module',
+  计算属性:'computed properties',算出プロパティ:'computed properties',侦听器:'watcher',ウォッチャー:'watcher',
+  状态管理:'managing state',状態管理:'managing state',副作用:'effect',组件:'component',コンポーネント:'component',
+  路由:'routing',ルーティング:'routing',表单:'form',フォーム:'form',事件处理:'event handling',
+  文件系统:'file system',ファイルシステム:'file system',缓冲区:'buffer',バッファ:'buffer',
+  子进程:'child process',子プロセス:'child process',事件循环:'event loop',イベントループ:'event loop',
+  弹性布局:'flexbox',フレックスボックス:'flexbox',媒体查询:'media queries',メディアクエリー:'media queries',
+  窗口函数:'window function',ウィンドウ関数:'window function',外键:'foreign key',外部キー:'foreign key',
+  主键:'primary key',主キー:'primary key',触发器:'trigger',トリガー:'trigger',存储过程:'stored procedure',
+  约束:'constraint',隔离级别:'isolation level',死锁:'deadlock',デッドロック:'deadlock',
+  并发:'concurrency',並行処理:'concurrency',生成器:'generator',ジェネレータ:'generator',
+  异常处理:'exception',例外処理:'exception',正则表达式:'regular expression',正規表現:'regular expression',
+  垃圾回收:'garbage collection',上下文管理器:'context manager',コンテキストマネージャ:'context manager',
+  镜像:'image',容器:'container',コンテナ:'container',负载均衡:'load balancing',日志:'logging'
+}
+const glossary=Object.entries(bilingual).sort(([a],[b])=>b.length-a.length)
+function translate(text){
+  const found=new Set()
+  // Consume the longest expression first so e.g. window functions do not become generic functions.
+  for(const [term,english] of glossary)if(text.includes(term)){
+    found.add(english)
+    text=text.replaceAll(term,' ')
+  }
+  return [...found]
 }
 const noise = new Set('how to a an the is in on of and or for with are from what why when where which does do it my please docs documentation official reference guide book'.split(' '))
 const words = text => text.toLowerCase().match(/[\p{Script=Latin}0-9]+(?:[._-][\p{Script=Latin}0-9]+)*#?|\p{Script=Han}+|[\p{Script=Katakana}ー]+|[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Arabic}\p{Script=Hangul}\p{Script=Devanagari}\p{M}]+/gu) ?? []
@@ -40,7 +70,8 @@ export function analyze(query, index) {
   for(const topic of institutions)subjects.add(topic)
   if (subjects.has('go') && !/\b(?:Go(?:lang)?|golang|go\s+(?:mod|language|spec|语言))/.test(raw)) subjects.delete('go')
   const rfc = raw.match(/\brfc[ -]?([1-9]\d{0,4})\b/i)?.[1]
-  const translations = Object.entries(bilingual).filter(([k]) => remaining.includes(k)).map(([,v]) => v)
+  const translations = translate(remaining)
+  if(!subjects.size&&tokens.includes('css')&&index?.has('mdn'))subjects.add('mdn')
   const terms = new Set()
   for (const w of tokens) {
     if (noise.has(w) || subjects.has(aliases[w] ?? w) || ['中文','文档','提交的'].includes(w)) continue
@@ -109,9 +140,29 @@ export function lookupDocs(plan) {
     for (const r of records) {
       if (topic==='git' && !r.path.includes(' '+r.lang+' ')) continue
       const title = r.title.toLowerCase()
-      const score = scoreText(weighted, title, r.path, r.terms.toLowerCase()) +
+      const heading=title.replace(/^\d+(?:\.\d+)*\.?\s+/,'')
+      const words=' '+heading.replace(/[^a-z0-9]+/g,' ')+' '
+      const translated=plan.translations.reduce((best,t)=>{
+        const plural=/(?:ss|ch|sh|x)$/.test(t)?t+'es':t+'s'
+        if(heading===t||heading===plural)return Math.max(best,10)
+        if(words.includes(' '+t+' ')||words.includes(' '+plural+' '))return Math.max(best,5)
+        return best
+      },0)/(plan.terms.length>4?3:1)
+      const numbered=r.terms&&plan.terms.find(t=>t.length>=3&&/^\p{Script=Han}+$/u.test(t)&&
+        r.terms.includes(t)&&new RegExp('(?:^|\\s)\\d+(?:\\.\\d+)+\\.?\\s+'+t+'(?:\\s|$)').test(r.terms))
+      let section=numbered,bonus=section?12:0
+      if(Array.isArray(r.sections))for(const label of r.sections){
+        const lower=label.toLowerCase()
+        const hit=plan.translations.includes(lower)||plan.terms.includes(lower)
+        const value=hit?12:scoreText(weighted,lower,'','')
+        if(value>bonus&&value>=5){section=label;bonus=value}
+      }
+      const intro=heading.replace(/(?:の基礎|の基本|基础|入门|概述| basics| overview| fundamentals)$/,'')
+      const overview=intro!==heading&&plan.terms.length>0&&plan.terms.every(t=>intro.includes(t))
+      const score = scoreText(weighted, title, r.path, r.terms.toLowerCase()) + translated + bonus + (overview?3:0) +
         (plan.terms.some(t=>/^[\p{Script=Han}]+$/u.test(t) && r.terms.includes(t)) ? 3 : 0) +
-        (plan.terms.some(t=>title===t || title.endsWith(' '+t)) ? 1 : 0)
+        (r.lang===plan.lang&&plan.terms.includes(heading)&&plan.terms.every(t=>heading.includes(t))?6:
+          plan.terms.some(t=>title===t || title.endsWith(' '+t)) ? 1 : 0)
       if(plan.institutions.has(topic)){
         const home=r.url===r.index
         const navigational=!plan.terms.length || /官网|ホームページ|\bhome\s?page\b/i.test(plan.raw)
@@ -129,7 +180,7 @@ export function lookupDocs(plan) {
         continue
       }
       if (score < 1 || (r.lang !== plan.lang && r.lang !== 'en')) continue
-      rows.push({ title:r.title, url:r.url, relevance:score + (r.lang === plan.lang ? 5 : 0),
+      rows.push({ title:section?r.title+' · '+section:r.title, url:r.url, relevance:score + (r.lang === plan.lang ? 5 : 0),
         snippet: topic + ' · ' + r.lang + ' · ' + (r.terms.trim().slice(0,155) || r.title) })
     }
   }
@@ -163,7 +214,8 @@ export function rank(plan, batches, limit) {
           ['mwmbl','so360','bingcn'].includes(engine)) continue
       const score = isDoc && !row.semantic ? 20 + row.relevance :
         Math.min(15,relevance) + (official ? 9 : 0) + 5/(position+1) + (row.semantic?row.relevance:0)
-      unique.set(key,{url,title,snippet,score,seenIn:[engine],host,...(row.publishedAt?{publishedAt:row.publishedAt}:{})})
+      unique.set(key,{url,title,snippet,score,seenIn:[engine],host,...(row.publishedAt?{publishedAt:row.publishedAt}:{}),
+        ...(row.submittedAt?{submittedAt:row.submittedAt}:{})})
     }
   }
   const pool = [...unique.values()]

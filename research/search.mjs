@@ -7,6 +7,8 @@ import { dashboard } from './dashboard.mjs'
 
 const rich = v => Array.isArray(v) ? v.map(x=>x.value).join('') : String(v ?? '')
 const feeds={
+  npr:'https://feeds.npr.org/1001/rss.xml',
+  cnworld:'https://www.chinanews.com.cn/rss/world.xml',
   chinanews:'https://www.chinanews.com.cn/rss/scroll-news.xml',
   ithome:'https://www.ithome.com/rss/',
   oschina:'https://www.oschina.net/news/rss',
@@ -17,24 +19,87 @@ export const engines = ['docs','mwmbl','so360','bingcn', ...platforms]
 const doi=/^(?:doi:\s*|https?:\/\/doi\.org\/)?(10\.\d{4,9}\/[-._;()/:a-z0-9]+)$/i
 const crate=/^cargo\s+(?:add|install)\s+([a-z0-9_-]+)$/i
 
+const newsTopics=[
+  ['人工智能','ai','artificial intelligence'],['芯片','chip','chips','semiconductor','半导体'],
+  ['航天','spaceflight','nasa'],['气候','climate'],['能源','energy'],['经济','economy'],
+  ['地震','earthquake'],['台风','typhoon'],['机器人','robotics','robot'],['选举','election'],
+  ['日本','japan'],['中国','china'],['美国','united states'],['欧洲','europe'],['印度','india']
+]
 export function feedTerms(query,id) {
-  const stripped=query.replace(/最新消息|今日热点|今天|今日|最新|新闻|快讯|资讯|热点|消息/g,' ')
+  const stripped=query.replace(/最新消息|今日热点|今天|今日|最新|新闻|快讯|资讯|热点|消息|本周|近期|过去24小时|\b(?:latest|today|recent|news|this week|past 24 hours)\b/gi,' ')
+    .replace(/国际|全球|世界(?!杯|卫生|银行|经济论坛)|\bworld\b(?!\s+cup)/gi,id==='cnworld'||id==='npr'?' ':'$&')
     .replace(/科技/g,id==='ithome' || id==='oschina'?' ':'科技').trim()
   if(!stripped)return []
   const p=analyze(stripped)
-  return [...new Set([...p.subjects,...p.terms,stripped.toLowerCase()])]
+  const terms=new Set([...p.subjects,...p.terms,stripped.toLowerCase()])
+  for(const group of newsTopics)if(group.some(t=>terms.has(t)))for(const t of group)terms.add(t)
+  return [...terms]
+}
+
+export function matchesFeed(text,terms){
+  const lower=text.toLowerCase()
+  return !terms.length||terms.some(t=>{
+    if(!/^[a-z0-9 ]+$/.test(t))return lower.includes(t)
+    for(let i=lower.indexOf(t);i>=0;i=lower.indexOf(t,i+t.length)){
+      if(!/[a-z0-9]/.test(lower.charAt(i-1)+lower.charAt(i+t.length)))return true
+    }
+    return false
+  })
+}
+
+const newsSource=id=>id==='news'||Object.hasOwn(feeds,id)
+const day=86400000
+function newsWindow(query,time,hours){
+  if(hours!==undefined)return {start:time-hours*3600000,span:hours*3600000}
+  const date=new Date(time)
+  date.setHours(0,0,0,0)
+  if(/今日|今天|\btoday\b/i.test(query))return {start:+date}
+  if(/本周|\bthis week\b/i.test(query)){
+    date.setDate(date.getDate()-(date.getDay()+6)%7)
+    return {start:+date}
+  }
+  const span=/过去24小时|最新|快讯|\b(?:latest|past 24 hours)\b/i.test(query)?day:7*day
+  return {start:time-span,span}
+}
+
+function newsTime(row){
+  const value=row.publishedAt||row.submittedAt
+  if(typeof value!=='string')return NaN
+  if(/^\d{4}-\d\d-\d\d$/.test(value)){
+    const midnight=Date.parse(value+'T00:00:00')
+    const utc=Date.parse(value)
+    return Number.isFinite(utc)&&new Date(utc).toISOString().startsWith(value)?midnight:NaN
+  }
+  return /\d{4}/.test(value)&&/\d\d:\d\d/.test(value)?Date.parse(value):NaN
+}
+
+function filterNews(parts,window,time){
+  const excluded={old:0,unknown:0,future:0}
+  for(const part of parts){
+    if(!newsSource(part.id))continue
+    part.rows=part.rows.filter(row=>{
+      const stamp=newsTime(row)
+      if(!Number.isFinite(stamp))excluded.unknown++
+      else if(stamp>time)excluded.future++
+      else if(stamp<window.start)excluded.old++
+      else return true
+      return false
+    }).sort((a,b)=>newsTime(b)-newsTime(a)).slice(0,12)
+    if(!part.rows.length&&part.state==='nonempty')part.state='filtered'
+  }
+  return {since:new Date(window.start).toISOString(),excluded}
 }
 
 export function sources(load, arxiv, get = request) {
   const json = async (url, signal) => JSON.parse((await get(url, signal)).text())
   const text = x => load(String(x ?? '')).text().trim()
   const rss = Object.fromEntries(Object.entries(feeds).map(([id,url])=>{
+    const pending=new Map()
     let expires=0,items=[]
-    return [id,async(p,signal)=>{
-      if(Date.now()>=expires){
+    async function refresh(signal){
         const response=await get(url,signal)
         const $=load(response.text(),{xml:true})
-        const domain=new URL(url).hostname.replace(/^www\./,'')
+        const domain=id==='npr'?'npr.org':new URL(url).hostname.replace(/^www\./,'')
         items=$('item').slice(0,250).toArray().flatMap(el=>{
           const node=$(el)
           try {
@@ -46,9 +111,11 @@ export function sources(load, arxiv, get = request) {
         })
         if(!items.length)throw Error('No feed items')
         expires=Date.now()+300000
-      }
+    }
+    return [id,async(p,signal)=>{
+      if(Date.now()>=expires)await shared(pending,url,1,signal,refresh)
       const terms=feedTerms(p.raw,id)
-      return items.filter(r=>!terms.length||terms.some(t=>(r.title+r.snippet).toLowerCase().includes(t))).slice(0,12)
+      return items.filter(r=>matchesFeed(r.title+' '+r.snippet,terms))
     }]
   }))
   return {
@@ -86,8 +153,9 @@ export function sources(load, arxiv, get = request) {
       return data.crates.map(r=>({url:'https://crates.io/crates/'+encodeURIComponent(r.id),title:r.name,snippet:r.description}))
     },
     async news(p,signal){
-      const data=await json('https://hn.algolia.com/api/v1/search_by_date?'+new URLSearchParams({query:p.localQuery.replace(/^(news|最新消息|新闻)\s*/i,''),tags:'story',hitsPerPage:'12'}),signal)
-      return data.hits.map(r=>({url:r.url||'https://news.ycombinator.com/item?id='+r.objectID,title:r.title,snippet:r.created_at}))
+      const query=p.raw.replace(/\b(?:latest|today|news|this week|past 24 hours)\b|最新消息|新闻/gi,' ').trim()
+      const data=await json('https://hn.algolia.com/api/v1/search_by_date?'+new URLSearchParams({query,tags:'story',hitsPerPage:'12'}),signal)
+      return data.hits.map(r=>({url:r.url||'https://news.ycombinator.com/item?id='+r.objectID,title:r.title,submittedAt:r.created_at,snippet:'HN submission '+r.created_at}))
     },
     async mwmbl(p, signal) {
       const data = await json('https://api.mwmbl.org/api/v1/search/?'+new URLSearchParams({s:p.globalQuery,limit:'12'}),signal)
@@ -169,9 +237,10 @@ export function choose(p) {
   if (/^npm (?:i |install )?[@\w./-]+$/i.test(p.raw)) return ['npm']
   if (/\bgithub\b|开源仓库/i.test(p.raw)) return ['github','mwmbl']
   if (/\b(?:paper|papers|doi)\b|论文|論文/i.test(p.raw)) return ['crossref','arxiv','openalex']
+  if(/(?:国际|全球|世界(?!杯|卫生|银行|经济论坛)).*(?:新闻|快讯|资讯|最新消息)/.test(p.raw))return ['cnworld','npr']
   if (/新闻|资讯|最新消息|今日热点|快讯/.test(p.raw))
     return /开源|科技|软件|互联网|芯片|数码|\bAI\b/i.test(p.raw)?['ithome','oschina','chinanews']:['chinanews','people','ithome']
-  if (/^news\s/i.test(p.raw)) return ['news','mwmbl']
+  if (/^(?:(?:latest|today)\s+)?news\b|\b(?:latest|today)\s+news\b/i.test(p.raw)) return ['npr','news']
   if (/\bhugging\s*face\b/i.test(p.raw)) return ['huggingface','mwmbl']
   if (p.subjects.size || p.rfc || /官方文档|技术手册|\bdocumentation\b/i.test(p.raw)) return ['docs','mwmbl','bingcn']
   return ['mwmbl','bingcn','so360']
@@ -251,7 +320,7 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
       m.ms+=now()-start
     }
   }
-  async function search({ query,maxResults=8,engines:requested,noCache=false }, signal) {
+  async function search({ query,maxResults=8,engines:requested,noCache=false,newsHours }, signal) {
     signal?.throwIfAborted()
     const plan = analyze(query,index)
     const auto = choose(plan)
@@ -262,10 +331,13 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
     if (!Array.isArray(ids) || !ids.length || ids.length>3 || new Set(ids).size!==ids.length ||
         ids.some(id=>!engines.includes(id) || typeof drivers[id]!=='function')) throw Error('Unsupported engine selection')
     if (!Number.isInteger(maxResults) || maxResults < 1) throw Error('Invalid maximum')
+    const hasNews=ids.some(newsSource)
+    if(newsHours!==undefined&&(!ids.every(newsSource)||!Number.isInteger(newsHours)||newsHours<1||newsHours>720))
+      throw Error('newsHours needs news sources only and an integer from 1 to 720')
     const limit=Math.min(maxResults,20)
     if(ids.some(id=>id!=='docs') && /(?:\bBearer\s+[\w.-]{12,}|\b(?:password|api[_-]?key|access[_-]?token|secret)\s*[:=]\s*\S+|\b(?:sk-|ghp_|github_pat_)[\w-]{16,}|https?:\/\/[^\s/]+@)/i.test(plan.raw))
       throw Error('Possible credential in public search. Remove it or use docs only.')
-    const key = hash(JSON.stringify(['direct-links-parts',revision,plan.raw,ids,limit]))
+    const key = hash(JSON.stringify(['dated-news',revision,plan.raw,ids,limit,newsHours]))
     state.requests++
     const hit=!noCache&&state.cache.find(r=>r.key===key && r.expires>now())
     if (hit) { state.hits++; save(); return {...hit.value,cached:true} }
@@ -273,21 +345,34 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
       const started=now()
       const parts=await Promise.all(ids.map(id=>attempt(id,plan,signal,local.length>=3)))
       signal?.throwIfAborted()
-      const result = rank(plan,parts.map(r=>[r.id,r.rows]),rerank?Math.max(limit,10):limit)
-      if(rerank)await rerank(plan,result.sources,signal)
+      const time=now()
+      const window=hasNews?newsWindow(plan.raw,time,newsHours):null
+      const freshness=hasNews?filterNews(parts,window,time):null
+      const onlyNews=ids.every(newsSource)
+      const result = rank(plan,parts.map(r=>[r.id,r.rows]),onlyNews?36:rerank?Math.max(limit,10):limit)
+      if(onlyNews)result.sources.sort((a,b)=>newsTime(b)-newsTime(a))
+      else if(rerank)await rerank(plan,result.sources,signal)
+      if(hasNews)result.newsWindow=freshness
       signal?.throwIfAborted()
       if(result.sources.length>limit){result.truncated=true;result.sources.length=limit}
       const content = parts.map(r=>r.id+'='+r.state).join(', ')
-      const failures=parts.filter(r=>!['empty','nonempty'].includes(r.state)).length
+      const failures=parts.filter(r=>!['empty','nonempty','filtered'].includes(r.state)).length
       const outcome=failures===parts.length?'unavailable':failures?'partial':result.sources.length?'ok':
-        parts.some(r=>r.rows.length)?'filtered':'empty'
+        parts.some(r=>r.rows.length||r.state==='filtered')?'filtered':'empty'
       const elapsedMs=Math.max(0,now()-started)
       state.recent.push({ms:elapsedMs,results:result.sources.length,outcome})
       if(state.recent.length>100)state.recent.shift()
       const value = {...result,provider:'local-research',content,cached:false,outcome,elapsedMs,searchedAt:new Date(now()).toISOString()}
-      const ttl=current||ids.some(id=>id==='news'||Object.hasOwn(feeds,id))?60000:300000
-      if (!noCache&&result.sources.length && parts.every(r=>['nonempty','empty','cooldown'].includes(r.state))){
-        const expires=Math.min(now()+ttl,...parts.filter(r=>r.state==='cooldown').map(r=>state.metrics[r.id].until))
+      const ttl=current||hasNews?60000:300000
+      if (!noCache&&result.sources.length && parts.every(r=>['nonempty','empty','filtered','cooldown'].includes(r.state))){
+        let expires=Math.min(now()+ttl,...parts.filter(r=>r.state==='cooldown').map(r=>state.metrics[r.id].until))
+        if(hasNews){
+          const midnight=new Date(time)
+          midnight.setHours(24,0,0,0)
+          expires=Math.min(expires,+midnight)
+          if(window.span)for(const row of result.sources)
+            if(row.seenIn.some(newsSource))expires=Math.min(expires,newsTime(row)+window.span)
+        }
         state.cache.push({key,value,expires})
       }
       save()
