@@ -1,4 +1,5 @@
-import { writeFile, readFile } from 'node:fs/promises'
+import { writeFile, readFile, rename } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { request } from './network.mjs'
@@ -89,22 +90,93 @@ export const books = [
   ['gcc','https://gcc.gnu.org/onlinedocs/'],
   ['cmake','https://cmake.org/cmake/help/latest/']
 ]
+// One public entry page per collection. Never fabricate child URLs or return an unverified seed.
+export const collections=[
+  ['raspberry pi','www.raspberrypi.com/documentation/','树莓派'],
+  ['zephyr','docs.zephyrproject.org/latest/','zephyr rtos'],
+  ['micropython','docs.micropython.org/en/latest/'],
+  ['freertos','www.freertos.org/Documentation/00-Overview'],
+  ['platformio','docs.platformio.org/en/latest/'],
+  ['lvgl','docs.lvgl.io/master/'],
+  ['esp-idf','docs.espressif.com/projects/esp-idf/en/latest/esp32/'],
+  ['w3c','www.w3.org/TR/','world wide web consortium'],
+  ['unicode','www.unicode.org/','统一码'],
+  ['nist','www.nist.gov/'],
+  ['bipm','www.bipm.org/en/','国际计量局'],
+  ['ietf','www.ietf.org/'],
+  ['icann','www.icann.org/'],
+  ['nasa','science.nasa.gov/','美国宇航局'],
+  ['esa space','www.esa.int/','欧洲航天局'],
+  ['noaa','www.noaa.gov/','美国国家海洋和大气管理局'],
+  ['noaa','www.ncei.noaa.gov/','ncei'],
+  ['usgs','www.usgs.gov/','美国地质调查局'],
+  ['world bank','data.worldbank.org/','世界银行'],
+  ['oecd','www.oecd.org/en/','经合组织'],
+  ['eurostat','ec.europa.eu/eurostat/'],
+  ['unesco','www.unesco.org/en','联合国教科文组织'],
+  ['unicef','www.unicef.org/','联合国儿童基金会'],
+  ['world health organization','www.who.int/','世界卫生组织'],
+  ['british museum','www.britishmuseum.org/','大英博物馆'],
+  ['smithsonian','www.si.edu/','史密森尼'],
+  ['metropolitan museum','www.metmuseum.org/','大都会艺术博物馆'],
+  ['louvre','www.louvre.fr/en','卢浮宫'],
+  ['library of congress','www.loc.gov/','美国国会图书馆'],
+  ['project gutenberg','www.gutenberg.org/','古腾堡计划'],
+  ['openstreetmap','wiki.openstreetmap.org/wiki/Main_Page'],
+  ['ncbi','www.ncbi.nlm.nih.gov/'],
+  ['cern','home.cern/','欧洲核子研究中心'],
+  ['embl','www.embl.org/'],
+  ['中国气象局','www.cma.gov.cn/'],
+  ['中国科学院','www.cas.cn/','中科院'],
+  ['国家统计局','www.stats.gov.cn/'],
+  ['国家航天局','www.cnsa.gov.cn/','cnsa'],
+  ['中国载人航天工程','www.cmse.gov.cn/'],
+  ['中国国家博物馆','www.chnmuseum.cn/'],
+  ['故宫博物院','www.dpm.org.cn/'],
+  ['国家图书馆','www.nlc.cn/'],
+  ['中国政府网','www.gov.cn/','国务院'],
+  ['中国人民银行','www.pbc.gov.cn/'],
+  ['国家知识产权局','www.cnipa.gov.cn/'],
+  ['国家标准委','www.sac.gov.cn/'],
+  ['中国教育部','www.moe.gov.cn/','教育部'],
+  ['日本気象庁','www.jma.go.jp/jma/index.html','気象庁'],
+  ['国立国会図書館','www.ndl.go.jp/'],
+  ['東京国立博物館','www.tnm.jp/'],
+  ['jaxa','www.jaxa.jp/','宇宙航空研究開発機構']
+]
 export const seeds = books.flatMap(([topic, pattern, langs = ['en']]) => langs.map(code => ({
   topic, lang: /^(ja|zh)/.test(code) ? code.slice(0,2) : 'en',
   url: pattern.replace('{lang}',code).replace('io//','io/')
-})))
+}))).concat(collections.map(([topic,path])=>({topic,url:'https://'+path,
+  lang:path.includes('.jp/')?'ja':path.includes('.cn/')?'zh':'en',collection:true})))
+
+// The collection index is for durable sections. Dated pages belong to live search.
+export function durable(row){
+  if(!row.collection)return row
+  if(row.url===row.index){
+    const title=row.title.toLowerCase().includes(row.topic)?row.title:row.topic
+    return {...row,title}
+  }
+  const path=new URL(row.url).pathname
+  if(/\/(?:[t_]?20\d\d[-/]?(?:0[1-9]|1[0-2])|20\d\d\/\d{1,2}\/)|\/(?:news|press|events?|blogs?|stories|articles?|releases)\/[^/]+\/?$/i.test(path))return null
+  if(row.title.length>95||/^(?:登录|注册|了解更多|更多|more|read more|learn more|click here|next|previous|首页|home|en|cn)$/i.test(row.title))return null
+  return row
+}
 
 export function links(seed, $, base) {
   const pages = new Map()
-  const heading = $('h1').first().text().trim() || $('title').text().trim()
+  const heading = (seed.collection?$('title').first().text().trim():'')||$('h1').first().text().trim() || $('title').text().trim()
+  if(seed.collection && (!heading || /验证码|访问受限|安全检查|robot check|page not found|not available|^404/i.test(heading)))return []
   if (heading) pages.set(base, { ...seed, url: base, title: heading.slice(0,120), terms: '' })
   $('a[href]').each((_, el) => {
     const title = $(el).text().replace(/\s+/g,' ').trim().slice(0,120)
     if (title.length < 2) return
     try {
       const u = new URL($(el).attr('href'), base)
+      if(seed.collection && (/\.(?:png|svg|jpe?g|zip|exe|mp4|css|js)$/i.test(u.pathname) ||
+        /\/(?:login|logout|sign-?in|register|account|privacy|cookies?)(?:[./]|$)/i.test(u.pathname)))return
       if (u.origin !== new URL(base).origin || u.username || u.password || u.search ||
-        !/\/(docs?|book|guide|learn|api|tutorial|Understanding|dotnet|manuals|linux|stable|help|latest|onlinedocs|en|library|learn)\b/i.test(u.pathname) &&
+        !seed.collection && !/\/(docs?|book|guide|learn|api|tutorial|Understanding|dotnet|manuals|linux|stable|help|latest|onlinedocs|en|library|learn)\b/i.test(u.pathname) &&
         !/\.html?$/.test(u.pathname) && !u.pathname.startsWith('/ref/') && seed.topic !== 'javascript') return
       u.hash = ''
       if (u.href === base || u.href.length > 450) return
@@ -113,7 +185,7 @@ export function links(seed, $, base) {
       pages.set(u.href,entry)
     } catch {}
   })
-  return [...pages.values()].slice(0,2500)
+  return [...pages.values()].filter(r=>!seed.collection||durable({...r,index:base})).slice(0,seed.collection?240:2500)
 }
 export async function build(output, load, get = request) {
   let previous = []
@@ -142,8 +214,10 @@ export async function build(output, load, get = request) {
   }
   await Promise.all(Array.from({ length: 4 }, worker))
   if (!records.size && !previous.length) throw Error('No indexes refreshed')
-  const items = seeds.flatMap(s => records.get(s.url) ?? previous.filter(row => row.index === s.url))
-  await writeFile(output, JSON.stringify({ builtAt: new Date().toISOString(), items }))
+  const items = seeds.flatMap(s => records.get(s.url) ?? previous.filter(row => row.index === s.url)).map(durable).filter(Boolean)
+  const tmp=output+'.'+randomUUID()+'.tmp'
+  await writeFile(tmp, JSON.stringify({ builtAt: new Date().toISOString(), items }),{flag:'wx'})
+  await rename(tmp,output)
   console.log('catalog entries', items.length)
 }
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {

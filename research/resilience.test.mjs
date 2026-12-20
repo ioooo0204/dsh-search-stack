@@ -8,6 +8,24 @@ import {analyze,rank} from './rank.mjs'
 import {createSearch,choose,sources} from './search.mjs'
 import {setTimeout as delay} from 'node:timers/promises'
 import {deepResearch} from './evidence.mjs'
+import {dashboard} from './dashboard.mjs'
+test('rolling health distinguishes source outages, partial results, empty and filtered responses',async()=>{
+  let now=1000
+  const api=createSearch({now:()=>now,drivers:{
+    so360:async()=>{throw Object.assign(Error('private details'),{status:429})},
+    mwmbl:async()=>{now+=10;return []},
+    bingcn:async()=>[{title:'private details',url:'https://example.org/'}]
+  }})
+  const ask=(...engines)=>api.search({query:'sample',engines,noCache:true})
+  assert.equal((await ask('so360')).outcome,'unavailable')
+  assert.equal((await ask('so360','bingcn')).outcome,'partial')
+  assert.equal((await api.search({query:'site:example.com example',engines:['bingcn']})).outcome,'filtered')
+  for(let i=0;i<101;i++)await ask('mwmbl')
+  assert.deepEqual(api.stats().recent,{samples:100,p50:10,p95:10,ok:0,empty:100,partial:0,unavailable:0,filtered:0})
+  const page=dashboard({...api.stats(),reader:{},local:{lastError:'private details'}})
+  assert.match(page,/P95/)
+  assert.doesNotMatch(page,/private details|example.org/)
+})
 import {preserveData,stageRestore} from './update.mjs'
 import {digest,files} from './audit.mjs'
 import {mkdtempSync,rmSync,writeFileSync,readFileSync,mkdirSync} from 'node:fs'

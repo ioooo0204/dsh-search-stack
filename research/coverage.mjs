@@ -53,7 +53,7 @@ for(const [name,m] of Object.entries(readState(data).metrics))if(m.until>Date.no
 state.cache=[]
 writeFileSync(join(root,'state.json'),JSON.stringify(state))
 const python=mode?JSON.parse(readFileSync(join(data,'install.json'),'utf8')).python:undefined
-const api=await service({profile,root,catalog:join(data,'catalog.local.json'),python})
+const api=await service({profile,root,catalog:join(mode?root:data,'catalog.local.json'),python})
 const report=[]
 try{
   if(mode&&!api.stats().catalogAligned)throw Error('Build matching local vectors first')

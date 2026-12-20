@@ -20,6 +20,9 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
   const local=join(root,'catalog.local.json')
   const aligned=processor && (resolve(catalog)===resolve(local) || (existsSync(local)&&raw===readFileSync(local,'utf8')))
   const read=createReader(deps,undefined,processor)
+  const fallbacks={retrieval:0,rerank:0}
+  const diagnostics=()=>({builtAt,entries:items.length,reader:read.stats(),fallbacks:{...fallbacks},
+    catalogAligned:!!aligned,local:processor?.state()??null})
   const drivers=sources(load,paper)
   if(aligned)drivers.docs=async(plan,signal)=>{
     const exact=lookupDocs(plan)
@@ -34,7 +37,7 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
         exact.push({title:row.title,url:row.url,snippet:row.topic+' · '+row.lang+' · '+row.terms.slice(0,140),
           semantic:true,relevance:Math.max(1,(score-.76)*35)})
       }
-    } catch { signal?.throwIfAborted() }
+    } catch { signal?.throwIfAborted();fallbacks.retrieval++ }
     return exact
   }
   async function rerank(plan,rows,signal){
@@ -46,9 +49,9 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
       const sorted=candidates.map((row,i)=>({row,score:i*.35+order.indexOf(i)*.65})).sort((a,b)=>a.score-b.score)
       let pos=0
       for(const [index,row] of rows.entries())if(!row.seenIn.includes('docs'))rows[index]=sorted[pos++].row
-    } catch {signal?.throwIfAborted()}
+    } catch {signal?.throwIfAborted();fallbacks.rerank++}
   }
-  const engine=createSearch({items,drivers,dir:root,revision:['official',builtAt,!!aligned,!!processor],timeout:6500,rerank:processor?rerank:null})
+  const engine=createSearch({items,drivers,dir:root,revision:['official',builtAt,!!aligned,!!processor],timeout:6500,rerank:processor?rerank:null,diagnostics})
   async function library({action,query,url},signal){
     if(!processor)throw Error('Local index unavailable')
     if(action==='find')return processor.call('library',{action,query:analyze(query).raw},signal)
@@ -62,6 +65,5 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
     return {...r,partial:page.incomplete||page.nextOffset!=null}
   }
   return {...engine,read,paper,library,deep:deepResearch(engine.search,read),close:()=>processor?.stop(),
-    stats:()=>({...engine.stats(),builtAt,entries:items.length,reader:read.stats(),
-      catalogAligned:!!aligned,local:processor?.state()??null})}
+    stats:()=>({...engine.stats(),...diagnostics()})}
 }

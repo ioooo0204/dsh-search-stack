@@ -1,0 +1,467 @@
+{
+  "builtAt": "2026-12-20T18:06:31.988Z",
+  "entries": 26171,
+  "topics": 88,
+  "urls": 23959,
+  "first": [
+    {
+      "id": "space",
+      "hit": true,
+      "url": "https://science.nasa.gov/mars/",
+      "matched": true,
+      "characters": 15306,
+      "digest": "e9bc03db32a66b54adc9b601fa6f3fe64a1e53b3580979de051ecbdace359200"
+    },
+    {
+      "id": "museum",
+      "hit": true,
+      "url": "https://www.louvre.fr/en",
+      "matched": true,
+      "characters": 3892,
+      "digest": "aafe098eed136867e5adcac5bb804a6f7cd56948645793397198f02934245827"
+    },
+    {
+      "id": "statistics",
+      "hit": true,
+      "url": "https://www.stats.gov.cn/sj/",
+      "matched": true,
+      "characters": 29545,
+      "digest": "028b8c95f702702556d0b759b9a8c4052473d55d76d0eff46bcdb04d6ad2ba88"
+    },
+    {
+      "id": "library",
+      "hit": true,
+      "url": "https://www.ndl.go.jp/",
+      "matched": false,
+      "characters": 1051,
+      "digest": "76652bf82a8aac56345faf0d89c1e9cbd33a5a7dc9171efcc673fc7a931e879f"
+    },
+    {
+      "id": "software",
+      "hit": true,
+      "url": "https://docs.micropython.org/en/latest/library/index.html",
+      "matched": true,
+      "characters": 16265,
+      "digest": "8b2e4a227b2288ac06c43593a9256c7b71cec88e78c296f6f02d66e06441f2eb"
+    },
+    {
+      "id": "engineering",
+      "hit": true,
+      "url": "https://docs.zephyrproject.org/latest/kernel/index.html",
+      "matched": true,
+      "characters": 1184,
+      "digest": "497b83a173a36610962417cd0a3cac417c938dd81aa3f48eb7671dfd7f511a11"
+    },
+    {
+      "id": "standards",
+      "hit": true,
+      "url": "https://www.ietf.org/process/rfcs/",
+      "matched": true,
+      "characters": 9072,
+      "digest": "d6dd8fb812a72719f5a1b8818252d0143f8f10e9e219fd75614778b424b636bc"
+    },
+    {
+      "id": "physics",
+      "hit": true,
+      "url": "https://home.cern/news-accelerators/",
+      "matched": true,
+      "characters": 383,
+      "digest": "78109f09937619a73e8ef0ed3811b7d83dde9122fc4db8c5a0641ef8da8e5e6d"
+    },
+    {
+      "id": "health",
+      "hit": true,
+      "url": "https://www.who.int/",
+      "matched": true,
+      "characters": 7326,
+      "digest": "ce3fa7a66b2671538b991ca92ff1b3793dd203e7c413d67eeb504c83da42a76f"
+    },
+    {
+      "id": "science",
+      "hit": true,
+      "url": "https://www.cas.cn/kx/kp/",
+      "matched": true,
+      "characters": 14865,
+      "digest": "1be675b91812a9dbacd66a1a732ccb02f38e3e110c0a845c3aa2a950302ef381"
+    },
+    {
+      "id": "finance",
+      "hit": true,
+      "url": "https://www.pbc.gov.cn/rmyh/105145/index.html",
+      "matched": true,
+      "characters": 5632,
+      "digest": "ad6519df0cd19ecc3e10478cec7801df9bcc188c0951e83402aa70ad0623035e"
+    },
+    {
+      "id": "archives",
+      "hit": true,
+      "url": "https://www.loc.gov/collections/",
+      "failure": 403
+    }
+  ],
+  "revised": [
+    {
+      "id": "space",
+      "hit": true,
+      "url": "https://science.nasa.gov/mars/",
+      "matched": true,
+      "characters": 15306,
+      "digest": "e9bc03db32a66b54adc9b601fa6f3fe64a1e53b3580979de051ecbdace359200"
+    },
+    {
+      "id": "museum",
+      "hit": true,
+      "url": "https://www.louvre.fr/en",
+      "matched": true,
+      "characters": 3892,
+      "digest": "aafe098eed136867e5adcac5bb804a6f7cd56948645793397198f02934245827"
+    },
+    {
+      "id": "statistics",
+      "hit": true,
+      "url": "https://www.stats.gov.cn/sj/",
+      "matched": true,
+      "characters": 29545,
+      "digest": "028b8c95f702702556d0b759b9a8c4052473d55d76d0eff46bcdb04d6ad2ba88"
+    },
+    {
+      "id": "library",
+      "hit": true,
+      "url": "https://www.ndl.go.jp/tokyo/notes",
+      "matched": true,
+      "characters": 4308,
+      "digest": "571cd0502a5a672d9ad507e0e7c3d010e88030b717626bcd8ac768c4e92cca98"
+    },
+    {
+      "id": "software",
+      "hit": true,
+      "url": "https://docs.micropython.org/en/latest/library/index.html",
+      "matched": true,
+      "characters": 16265,
+      "digest": "8b2e4a227b2288ac06c43593a9256c7b71cec88e78c296f6f02d66e06441f2eb"
+    },
+    {
+      "id": "engineering",
+      "hit": true,
+      "url": "https://docs.zephyrproject.org/latest/kernel/index.html",
+      "matched": true,
+      "characters": 1184,
+      "digest": "497b83a173a36610962417cd0a3cac417c938dd81aa3f48eb7671dfd7f511a11"
+    },
+    {
+      "id": "standards",
+      "hit": true,
+      "url": "https://www.ietf.org/process/rfcs/",
+      "matched": true,
+      "characters": 9072,
+      "digest": "d6dd8fb812a72719f5a1b8818252d0143f8f10e9e219fd75614778b424b636bc"
+    },
+    {
+      "id": "physics",
+      "hit": true,
+      "url": "https://home.cern/science/accelerators/",
+      "matched": true,
+      "characters": 9694,
+      "digest": "37459a3e8d2e2106ae2e00eae2015235c1b5b827249c16dfb302c4f9ccf04fac"
+    },
+    {
+      "id": "health",
+      "hit": true,
+      "url": "https://www.who.int/",
+      "matched": true,
+      "characters": 7326,
+      "digest": "ce3fa7a66b2671538b991ca92ff1b3793dd203e7c413d67eeb504c83da42a76f"
+    },
+    {
+      "id": "science",
+      "hit": true,
+      "url": "https://www.cas.cn/kx/kp/",
+      "matched": true,
+      "characters": 14865,
+      "digest": "1be675b91812a9dbacd66a1a732ccb02f38e3e110c0a845c3aa2a950302ef381"
+    },
+    {
+      "id": "finance",
+      "hit": true,
+      "url": "https://www.pbc.gov.cn/rmyh/105145/index.html",
+      "matched": true,
+      "characters": 5632,
+      "digest": "ad6519df0cd19ecc3e10478cec7801df9bcc188c0951e83402aa70ad0623035e"
+    },
+    {
+      "id": "archives",
+      "hit": true,
+      "url": "https://www.loc.gov/collections/",
+      "failure": 403
+    }
+  ],
+  "coverage": [
+    {
+      "id": "library",
+      "rank": 1,
+      "ms": 1257,
+      "count": 5,
+      "route": "docs=nonempty, mwmbl=empty, bingcn=nonempty"
+    },
+    {
+      "id": "weather",
+      "rank": 1,
+      "ms": 879,
+      "count": 5,
+      "route": "docs=nonempty, mwmbl=empty, bingcn=nonempty"
+    },
+    {
+      "id": "tourism",
+      "rank": 1,
+      "ms": 875,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=blocked"
+    },
+    {
+      "id": "transport",
+      "rank": 1,
+      "ms": 876,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "climate",
+      "rank": 0,
+      "ms": 1441,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "museum-en",
+      "rank": 0,
+      "ms": 925,
+      "count": 5,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "hardware",
+      "rank": 0,
+      "ms": 1045,
+      "count": 5,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty"
+    },
+    {
+      "id": "standards-en",
+      "rank": 1,
+      "ms": 3335,
+      "count": 5,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty"
+    },
+    {
+      "id": "datasheet",
+      "rank": 1,
+      "ms": 1216,
+      "count": 5,
+      "route": "mwmbl=empty, bingcn=nonempty, so360=cooldown"
+    },
+    {
+      "id": "literature",
+      "rank": 1,
+      "ms": 787,
+      "count": 1,
+      "route": "europepmc=nonempty"
+    },
+    {
+      "id": "software",
+      "rank": 1,
+      "ms": 494,
+      "count": 1,
+      "route": "github=nonempty"
+    },
+    {
+      "id": "libraries",
+      "rank": 1,
+      "ms": 744,
+      "count": 1,
+      "route": "crates=nonempty"
+    },
+    {
+      "id": "academic",
+      "rank": 1,
+      "ms": 705,
+      "count": 1,
+      "route": "arxiv=nonempty"
+    },
+    {
+      "id": "data",
+      "rank": 1,
+      "ms": 1474,
+      "count": 1,
+      "route": "bingcn=nonempty, mwmbl=empty"
+    },
+    {
+      "id": "zh-doc",
+      "rank": 2,
+      "ms": 967,
+      "count": 3,
+      "route": "bingcn=nonempty, mwmbl=nonempty"
+    }
+  ],
+  "technical": [
+    {
+      "id": "mdn-zh",
+      "hit": 1,
+      "ms": 50,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "arxiv-zh",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "python-zh",
+      "hit": 2,
+      "ms": 1212,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "k8s-zh",
+      "hit": 1,
+      "ms": 16,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "git-zh",
+      "hit": 1,
+      "ms": 3,
+      "sources": 2,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "js-zh",
+      "hit": 1,
+      "ms": 13,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "postgres-zh",
+      "hit": 3,
+      "ms": 841,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "rust-en",
+      "hit": 2,
+      "ms": 4,
+      "sources": 2,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "rfc-en",
+      "hit": 1,
+      "ms": 2,
+      "sources": 1,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "sqlite-en",
+      "hit": 0,
+      "ms": 934,
+      "sources": 3,
+      "route": "docs=empty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "go-en",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "node-en",
+      "hit": 1,
+      "ms": 2,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "ts-en",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "w3c-en",
+      "hit": 0,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "py-ja",
+      "hit": 2,
+      "ms": 962,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=empty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "css-ja",
+      "hit": 2,
+      "ms": 25,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "k8s-ja",
+      "hit": 1,
+      "ms": 7,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "git-ja",
+      "hit": 1,
+      "ms": 928,
+      "sources": 3,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "cached": false
+    },
+    {
+      "id": "dotnet-ja",
+      "hit": 1,
+      "ms": 3,
+      "sources": 3,
+      "route": "docs=nonempty",
+      "cached": false
+    },
+    {
+      "id": "vue-ja",
+      "hit": 1,
+      "ms": 2,
+      "sources": 1,
+      "route": "docs=nonempty",
+      "cached": false
+    }
+  ]
+}

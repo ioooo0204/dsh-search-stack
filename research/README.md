@@ -28,6 +28,10 @@
 
 ## 查看开发题报告
 
+**排查空结果。** 通过 research_status 查看最近 100 次已完成检索的耗时和结果，排除缓存命中与合并的重复请求。ok 表示来源均正常且有结果，empty 表示全部返回空，filtered 表示过滤后无合格链接，partial 表示部分来源不可用，unavailable 表示本次所有来源不可用。partial 也可能没有结果。reader 和 fallbacks 是当前进程计数，分别显示下载及语义处理降级情况。运行面板在搜索保存时更新。
+
+**目录复测。** 在仓库根目录运行 `node research/collection-check.mjs --offline .research/catalog.local.json`。换用 `--public` 并在末尾追加 profile 路径会获取每题首条原文，结果在 .research/collections.local.json。使用 `--changed` 可复用上一次观测，只检查 URL 改变的题目，跳过上次被拒绝或限流的题。后者仅适合调试，不用于验证时效性。
+
 [扩充后复测](../docs/benchmark/research-expanded-20261216.json)和[早期观测](../docs/benchmark/research-20261216.json)只保存公开题编号、命中名次、耗时和来源状态。重建交互报告可运行以下命令。报告不联网，可按题目、语言、命中情况和路由筛选。完整条件见[项目记录](../PROJECT-RECORD.md)。观测没有包含账单或原始 URL，不能用于证明费用或重新标注。
 
 ```powershell
@@ -100,6 +104,6 @@ node research/report.mjs .research/live.local.json report.local.html
 node research/cli.mjs compare "asyncio" --url https://docs.python.org/3/library/asyncio.html --url https://docs.python.org/3/library/asyncio-task.html --profile "$p" --python "$py" --data .research
 ```
 
-coverage 的 sample 运行 18 道来源题，不调用模型。--holdout 运行另 15 题，要求 .research 的目录、向量、模型与安装版匹配。两者结果写入 .research/coverage，文件名取自标签。对照记录见[项目记录](../PROJECT-RECORD.md)。
+coverage 的 sample 用已安装目录运行 18 道来源题，不调用模型。--holdout 运行另 15 题，使用已安装的 Python 环境以及 .research 内相互匹配的候选目录、向量和模型。两者结果写入 .research/coverage，文件名取自标签。对照记录见[项目记录](../PROJECT-RECORD.md)。
 
 [独立配置示例](overlay.yml) 供纯 DSH base 和 web-app 的隔离 profile 使用。依赖须由宿主或 profile 提供，目录结构按照安装脚本准备。已有 Union 和 Playwright 的用户通过迁移脚本处理，避免重复条目。

@@ -186,19 +186,28 @@ export function readState(dir) {
       ['total','errors','nonempty','empty','ms','until','streak'].every(k=>count(m[k]))))
     const cache=data.cache.filter(r=>r&&count(r.expires)&&/^[a-f0-9]{64}$/.test(r.key)&&
       Array.isArray(r.value?.sources)&&r.value.sources.every(x=>typeof x?.url==='string'&&typeof x.title==='string'&&Array.isArray(x.seenIn))).slice(-64)
-    return {schema:1,metrics,cache,hits:count(data.hits)?data.hits:0,requests:count(data.requests)?data.requests:0}
+    const recent=Array.isArray(data.recent)?data.recent.filter(r=>count(r?.ms)&&count(r.results)&&
+      ['ok','empty','partial','unavailable','filtered'].includes(r.outcome)).slice(-100)
+      .map(({ms,results,outcome})=>({ms,results,outcome})):[]
+    return {schema:1,metrics,cache,recent,hits:count(data.hits)?data.hits:0,requests:count(data.requests)?data.requests:0}
   } catch {}
-  return {schema:1,cache:[],metrics:{},hits:0,requests:0}
+  return {schema:1,cache:[],metrics:{},recent:[],hits:0,requests:0}
 }
 export function summary(state, now = Date.now()) {
+  const rows=state.recent??[]
+  const times=rows.map(r=>r.ms).sort((a,b)=>a-b)
+  const p=f=>times[Math.ceil(f*times.length)-1]??null
+  const recent={samples:rows.length,p50:p(.5),p95:p(.95)}
+  for(const tag of ['ok','empty','partial','unavailable','filtered'])recent[tag]=rows.filter(r=>r.outcome===tag).length
   return { requests:state.requests, cacheHits:state.hits, cached:state.cache.filter(x=>x.expires>now).length,
+    recent,
     engines:Object.entries(state.metrics).filter(([key])=>engines.includes(key)).map(([name,m])=>({
       name, attempts:m.total, nonempty:m.nonempty, empty:m.empty, errors:m.errors, averageMs:Math.round(m.ms/m.total),
       cooldownSeconds:Math.max(0,Math.ceil((m.until-now)/1000)), last:m.last
     })) }
 }
 
-export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=4500, revision='',rerank }) {
+export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=4500, revision='',rerank,diagnostics }) {
   const index = makeIndex(items)
   const state = dir ? readState(dir) : readState()
   const pending = new Map()
@@ -210,7 +219,7 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
       const tmp = join(dir, randomUUID()+'.tmp')
       writeFileSync(tmp,JSON.stringify(state),{mode:0o600})
       renameSync(tmp,join(dir,'state.json'))
-      writeFileSync(join(dir,'dashboard.html'),dashboard(summary(state,now())))
+      writeFileSync(join(dir,'dashboard.html'),dashboard({...summary(state,now()),...diagnostics?.()}))
       state.persistError=false
     } catch { state.persistError = true }
   }
@@ -248,7 +257,8 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
     const auto = choose(plan)
     // Avoid disclosing precise reference lookups when the local index already answers them.
     const local = !requested && auto.includes('docs') ? lookupDocs(plan) : []
-    const ids = requested ?? (local[0]?.relevance >= 12 ? ['docs'] : auto)
+    const current=/最新|近期|今天|本周|今年|直近|現在|\b(?:latest|today|current|recent|this week)\b/i.test(plan.raw)
+    const ids = requested ?? (!current && local[0]?.relevance >= 12 ? ['docs'] : auto)
     if (!Array.isArray(ids) || !ids.length || ids.length>3 || new Set(ids).size!==ids.length ||
         ids.some(id=>!engines.includes(id) || typeof drivers[id]!=='function')) throw Error('Unsupported engine selection')
     if (!Number.isInteger(maxResults) || maxResults < 1) throw Error('Invalid maximum')
@@ -260,6 +270,7 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
     const hit=!noCache&&state.cache.find(r=>r.key===key && r.expires>now())
     if (hit) { state.hits++; save(); return {...hit.value,cached:true} }
     return shared(pending,noCache?'fresh:'+key:key,8,signal,async signal=>{
+      const started=now()
       const parts=await Promise.all(ids.map(id=>attempt(id,plan,signal,local.length>=3)))
       signal?.throwIfAborted()
       const result = rank(plan,parts.map(r=>[r.id,r.rows]),rerank?Math.max(limit,10):limit)
@@ -267,10 +278,18 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
       signal?.throwIfAborted()
       if(result.sources.length>limit){result.truncated=true;result.sources.length=limit}
       const content = parts.map(r=>r.id+'='+r.state).join(', ')
-      const value = {...result,provider:'local-research',content,cached:false,searchedAt:new Date(now()).toISOString()}
-      const ttl=ids.some(id=>id==='news'||Object.hasOwn(feeds,id))?60000:300000
-      if (!noCache&&result.sources.length && parts.every(r=>['nonempty','empty','cooldown'].includes(r.state)))
-        state.cache.push({key,value,expires:now()+ttl})
+      const failures=parts.filter(r=>!['empty','nonempty'].includes(r.state)).length
+      const outcome=failures===parts.length?'unavailable':failures?'partial':result.sources.length?'ok':
+        parts.some(r=>r.rows.length)?'filtered':'empty'
+      const elapsedMs=Math.max(0,now()-started)
+      state.recent.push({ms:elapsedMs,results:result.sources.length,outcome})
+      if(state.recent.length>100)state.recent.shift()
+      const value = {...result,provider:'local-research',content,cached:false,outcome,elapsedMs,searchedAt:new Date(now()).toISOString()}
+      const ttl=current||ids.some(id=>id==='news'||Object.hasOwn(feeds,id))?60000:300000
+      if (!noCache&&result.sources.length && parts.every(r=>['nonempty','empty','cooldown'].includes(r.state))){
+        const expires=Math.min(now()+ttl,...parts.filter(r=>r.state==='cooldown').map(r=>state.metrics[r.id].until))
+        state.cache.push({key,value,expires})
+      }
       save()
       return value
     })
