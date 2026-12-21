@@ -1,0 +1,157 @@
+[
+  {
+    "id": "nature",
+    "ms": 2992,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [
+      403,
+      403,
+      403
+    ],
+    "citations": [],
+    "failedHosts": [
+      "www.nature.com",
+      "academic.oup.com",
+      "www.sciencedirect.com"
+    ],
+    "hit": false
+  },
+  {
+    "id": "island",
+    "ms": 3809,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [
+      403,
+      403,
+      403
+    ],
+    "citations": [
+      {
+        "host": "journals.plos.org",
+        "hit": true,
+        "offset": 64080,
+        "hash": "09a067b08f9ba99c47bb4abe1a71ee70e0b04e75fe753ec933df2aaed741832e",
+        "record": "2017 https://openalex.org/W2755269651"
+      }
+    ],
+    "failedHosts": [
+      "www.sciencedirect.com",
+      "checklist.pensoft.net",
+      "www.biodiversitylibrary.org"
+    ],
+    "hit": true
+  },
+  {
+    "id": "museum",
+    "ms": 8376,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [
+      403,
+      "unavailable",
+      "unavailable"
+    ],
+    "citations": [
+      {
+        "host": "digitalcommons.andrews.edu",
+        "hit": false,
+        "offset": 540,
+        "hash": "03ac854212c96644527ab2fe3bd31c77d5136c55179c84ad920adb6d51807671",
+        "record": "2001 https://openalex.org/W2551060250"
+      }
+    ],
+    "failedHosts": [
+      "www.nature.com",
+      "journals.openedition.org",
+      "ul.qucosa.de"
+    ],
+    "hit": false
+  },
+  {
+    "id": "ocean",
+    "ms": 8210,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [
+      403,
+      403,
+      403,
+      403
+    ],
+    "citations": [
+      {
+        "host": "www.int-res.com",
+        "hit": true,
+        "offset": 720,
+        "hash": "7d3479266bfd452dce141afa17ea6f5f469acd6eeb1e44b1f3c1bd9b9e64bb2b",
+        "record": "1998 https://openalex.org/W1986740515"
+      }
+    ],
+    "failedHosts": [
+      "www.nature.com",
+      "www.biodiversitylibrary.org",
+      "europepmc.org",
+      "onlinelibrary.wiley.com"
+    ],
+    "hit": true
+  },
+  {
+    "id": "ice",
+    "ms": 3322,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [
+      403,
+      403,
+      403
+    ],
+    "citations": [
+      {
+        "host": "repository.tudelft.nl",
+        "hit": true,
+        "offset": 1080,
+        "hash": "bb023af24f0ebf1cb262ca73be0a59cea52312fcb548d003a3bdabdb1d705adf",
+        "record": "2011 https://openalex.org/W2044022736"
+      }
+    ],
+    "failedHosts": [
+      "www.nature.com",
+      "agupubs.onlinelibrary.wiley.com",
+      "figshare.com"
+    ],
+    "hit": true
+  },
+  {
+    "id": "space",
+    "ms": 12347,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [
+      403,
+      "unavailable"
+    ],
+    "citations": [
+      {
+        "host": "arxiv.org",
+        "hit": true,
+        "offset": 1800,
+        "hash": "f68ea05d16869e2e4b6bacfb4630abf4472c7a57515cce23bbb0b5897a29520c",
+        "record": "2007 https://openalex.org/W2123605253"
+      },
+      {
+        "host": "arxiv.org",
+        "hit": true,
+        "offset": 1260,
+        "hash": "450da5ab70e0147806a011399355f2719e79a469b1631b1efe0b2605831e9a2f",
+        "record": "2019 https://openalex.org/W2953899395"
+      }
+    ],
+    "failedHosts": [
+      "onlinelibrary.wiley.com",
+      "discovery.ucl.ac.uk"
+    ],
+    "hit": true
+  }
+]

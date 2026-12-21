@@ -21,7 +21,16 @@ const cases=[
   ['rust','Rust borrow mutable reference only one at a time','rust-lang.org',/mutable reference/i,/at a time|at the same time/i]
 ]
 const [mode,profile,label,assets]=process.argv.slice(2)
-if(mode!=='--public'||!profile||!/^[-a-z0-9]+$/.test(label))throw Error('Expected --public <profile> <label>')
+const openAccess=mode==='--literature'
+if((!openAccess&&mode!=='--public')||!profile||!/^[-a-z0-9]+$/.test(label))throw Error('Expected --public or --literature <profile> <label>')
+const alternatives=[
+  ['nature','giant panda diet bamboo',null,/panda/i,/bamboo/i],
+  ['island','Galapagos Islands Ecuador',null,/gal[aá]pagos/i,/ecuador/i],
+  ['museum','Rosetta Stone Egypt',null,/rosetta/i,/egypt|greek|hieroglyph/i],
+  ['ocean','coral bleaching temperature',null,/bleaching/i,/temperature/i],
+  ['ice','Greenland ice sheet mass loss',null,/greenland/i,/mass loss/i],
+  ['space','Saturn rings Cassini',null,/rings/i,/cassini/i]
+]
 const root=join(profile,'local-research/data'),stateDir='.research/journey'
 mkdirSync(stateDir,{recursive:true})
 const state=readState(stateDir)
@@ -42,16 +51,16 @@ const python=JSON.parse(readFileSync(join(root,'install.json'),'utf8')).python
 const api=await service({root:assets??root,python,profile,stateDir})
 const results=[]
 try{
-  for(const [id,query,domains,...markers] of cases){
+  for(const [id,query,domains,...markers] of openAccess?alternatives:cases){
     const start=Date.now()
-    const result=await api.deep({query,maxPages:3})
+    const result=await api.deep({query,maxPages:3,openAccess})
     const row={id,ms:Date.now()-start,route:result.rounds[0]?.route,timeout:result.timedOut,
       failures:result.failures.map(f=>f.reason),citations:[],
       failedHosts:result.failures.filter(f=>f.url).map(f=>new URL(f.url).hostname)}
     for(const c of result.citations){
-      const target=domains.split('|').some(host=>host===c.host||c.host.endsWith('.'+host))
-      const hit=target&&markers.every(re=>re.test(c.excerpt.replace(/\s+/g,' ')))
-      row.citations.push({host:c.host,target,hit,offset:c.offset,hash:c.rawHash})
+      const target=domains?.split('|').some(host=>host===c.host||c.host.endsWith('.'+host))
+      const hit=(openAccess||target)&&markers.every(re=>re.test(c.excerpt.replace(/\s+/g,' ')))
+      row.citations.push({host:c.host,target,hit,offset:c.offset,hash:c.rawHash,record:c.record})
       if(hit){
         const check=await api.read({url:c.url,offset:c.offset,length:c.excerpt.length})
         assert.equal(check.digest,c.documentHash)
@@ -65,6 +74,6 @@ try{
     if(!row.route?.startsWith('docs=nonempty')||row.route.includes(','))await pause(1250)
   }
   const times=results.map(r=>r.ms).sort((a,b)=>a-b)
-  console.log('target',results.filter(r=>r.citations.some(c=>c.target)).length,'hit',results.filter(r=>r.hit).length,
+  console.log(openAccess?'literature':'target '+results.filter(r=>r.citations.some(c=>c.target)).length,'hit',results.filter(r=>r.hit).length,
     'p50',times[Math.ceil(times.length*.5)-1],'p95',times[Math.ceil(times.length*.95)-1],'fallbacks',api.stats().fallbacks)
 }finally{api.close()}

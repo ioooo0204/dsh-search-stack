@@ -49,6 +49,7 @@ export async function apply(ctx) {
       page:{type:'number',description:'1-based starting PDF page for a four-page window'}},api.read)
   tool('research_compare','Compare public sources with quoted passages. Optional followUp query and up to six trusted public URLs. URLs constrain all reading. Do not treat overlap as factual verification.',
     {query:required,followUp:{type:'string'},urls:{type:'array',items:{type:'string'}},maxPages:{type:'number'},
+      openAccess:{type:'boolean',description:'Discover alternative scholarly sources through OpenAlex only, using a public topic query without seed URLs. Quotes can come from landing pages or PDFs. Do not attribute these to an unavailable original source.'},
       diverse:{type:'boolean',description:'Prioritize distinct hosts in discovery. Host diversity does not guarantee independent evidence.'}},api.deep)
   tool('research_library','Local library. Use status for capacity or find with query for excerpts. Only at explicit user request, remember or forget a public URL. Verify documentHash before using document offsets. Stored offsets apply only to the saved copy.',
     {action:required,query:{type:'string'},url:{type:'string'}},api.library)

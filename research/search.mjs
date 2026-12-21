@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { analyze, lookupDocs, makeIndex, rank } from './rank.mjs'
-import { request,shared } from './network.mjs'
+import { cleanUrl,request,shared } from './network.mjs'
 import { dashboard } from './dashboard.mjs'
 import { sensitiveQuery } from '../mcp/arxiv-mcp.mjs'
 
@@ -141,6 +141,27 @@ export function sources(load, arxiv, get = request) {
         title:r.title,snippet:[r.journalTitle,r.authorString,r.doi].filter(Boolean).join(' · '),publishedAt:r.firstPublicationDate}))
     },
     async openalex(p,signal){
+      if(p.openAccess){
+        const data=await json('https://api.openalex.org/works?'+new URLSearchParams({
+          search:p.globalQuery,filter:'is_retracted:false,is_oa:true',per_page:'16',
+          select:'id,title,publication_year,is_retracted,best_oa_location'}),signal)
+        const rows=[]
+        for(const work of data.results){
+          const loc=work.best_oa_location
+          if(work.is_retracted!==false||!loc?.is_oa)continue
+          for(const link of [loc.pdf_url,loc.landing_page_url]){
+            if(!link)continue
+            try{
+              const u=cleanUrl(link)
+              if(u.protocol!=='https:'||/(^|\.)doi\.org\.?$/i.test(u.hostname)||
+                [...u.searchParams.keys()].some(k=>! /^(id|type|version|download|format|article)$/i.test(k)))continue
+              rows.push({url:u.href,title:work.title,snippet:[work.publication_year,work.id].join(' ')})
+              break
+            }catch{}
+          }
+        }
+        return rows
+      }
       const data=await json('https://api.openalex.org/works?'+new URLSearchParams({search:p.globalQuery,per_page:'8',select:'id,doi,title,publication_year'}),signal)
       return data.results.map(r=>({url:r.doi||r.id,title:r.title,snippet:r.publication_year}))
     },
@@ -321,9 +342,12 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
       m.ms+=now()-start
     }
   }
-  async function search({ query,maxResults=8,engines:requested,noCache=false,newsHours }, signal) {
+  async function search({ query,maxResults=8,engines:requested,noCache=false,newsHours,openAccess=false }, signal) {
     signal?.throwIfAborted()
     const plan = analyze(query,index)
+    if(typeof openAccess!=='boolean'||(openAccess&&(requested?.length!==1||requested[0]!=='openalex')))
+      throw Error('Open access discovery requires OpenAlex only')
+    if(openAccess)plan.openAccess=true
     const auto = choose(plan)
     // Avoid disclosing precise reference lookups when the local index already answers them.
     const local = !requested && auto.includes('docs') ? lookupDocs(plan) : []
@@ -338,7 +362,7 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
     const limit=Math.min(maxResults,20)
     if(ids.some(id=>id!=='docs') && sensitiveQuery(plan.raw))
       throw Error('Possible credential in public search. Remove it or use docs only.')
-    const key = hash(JSON.stringify(['source-focus',revision,plan.raw,ids,limit,newsHours]))
+    const key = hash(JSON.stringify([openAccess?'open-access':'source-focus',revision,plan.raw,ids,limit,newsHours]))
     state.requests++
     const hit=!noCache&&state.cache.find(r=>r.key===key && r.expires>now())
     if (hit) { state.hits++; save(); return {...hit.value,cached:true} }

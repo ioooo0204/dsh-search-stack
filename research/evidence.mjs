@@ -111,8 +111,9 @@ function similar(a,b){
 }
 
 export function deepResearch(search,read,budget=33500) {
-  return async ({query,followUp,urls=[],maxPages=4,diverse},parent)=>{
+  return async ({query,followUp,urls=[],maxPages=4,diverse,openAccess=false},parent)=>{
     analyze(query)
+    if(typeof openAccess!=='boolean'||(openAccess&&urls?.length))throw Error('Use boolean openAccess without seed URLs')
     if(diverse!==undefined&&typeof diverse!=='boolean')throw Error('Expected boolean diverse')
     if(followUp!==undefined)analyze(followUp)
     if(!Number.isInteger(maxPages)||maxPages<1||maxPages>6||!Array.isArray(urls)||urls.length>maxPages)
@@ -137,6 +138,7 @@ export function deepResearch(search,read,budget=33500) {
       const overlap=citations.find(c=>c.url!==page.url&&similar(excerpt,c.excerpt))
       hashes.add(hash)
       citations.push({id:citations.length+1,round,host:new URL(page.url).hostname,url:page.url,title:row.title,
+        ...(openAccess?{discovery:'OpenAlex OA',record:row.snippet}:{}),
         offset,excerpt,matches,readAt:page.fetchedAt??new Date().toISOString(),documentHash:page.digest,
         partial:!!page.incomplete||page.nextOffset!=null||timeout.aborted,hash,rawHash:createHash('sha256').update(excerpt).digest('hex'),
         ...(overlap?{similarTo:overlap.id}:{})})
@@ -151,7 +153,7 @@ export function deepResearch(search,read,budget=33500) {
       try{
         if(seeds.length)results={sources:seeds,content:'provided'}
         else if(visited.size>=maxPages)results={sources:[],content:'reuse'}
-        else results=await search({query:q,maxResults:10},signal)
+        else results=await search({query:q,maxResults:10,...(openAccess?{engines:['openalex'],openAccess}: {})},signal)
       }
       catch(e){
         parent?.throwIfAborted()
