@@ -2,17 +2,27 @@ import { writeFileSync,renameSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname,join } from 'node:path'
 import { createHash } from 'node:crypto'
-import { readFileSync,existsSync,statSync } from 'node:fs'
+import { readFileSync,existsSync,statSync,openSync,readSync,closeSync,fstatSync } from 'node:fs'
 import { modelNames } from './models.mjs'
 
 const original = ['plugin.mjs','service.mjs','search.mjs','rank.mjs','reader.mjs','network.mjs','dashboard.mjs','catalog.mjs','deps.mjs','audit.mjs']
 export const files = [...original,'worker.mjs','evidence.mjs','models.mjs','vectors.py','local.py','retrieval.py']
 const cache=new Map()
+const identity=st=>[st.dev,st.ino,st.size,st.mtimeNs,st.ctimeNs].join('/')
+let scratch
 export function assetHash(path){
-  const st=statSync(path,{bigint:true})
-  const key=[st.ino,st.size,st.mtimeNs,st.ctimeNs].join('/')
+  const key=identity(statSync(path,{bigint:true}))
   if(cache.get(path)?.key!==key){
-    cache.set(path,{key,hash:createHash('sha256').update(readFileSync(path)).digest()})
+    const hash=createHash('sha256')
+    scratch??=Buffer.allocUnsafe(512*1024)
+    const fd=openSync(path,'r')
+    try{
+      let n
+      while((n=readSync(fd,scratch,0,scratch.length,null))>0)hash.update(scratch.subarray(0,n))
+      if(identity(fstatSync(fd,{bigint:true}))!==key||identity(statSync(path,{bigint:true}))!==key)
+        throw Error('Asset changed during verification')
+    }finally{closeSync(fd)}
+    cache.set(path,{key,hash:hash.digest()})
   }
   return cache.get(path).hash
 }

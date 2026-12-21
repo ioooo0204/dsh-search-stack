@@ -1,0 +1,33 @@
+{
+  "at": "2026-12-21T05:25:10.413Z",
+  "scope": "installed service, Node HTTP and Undici requests only",
+  "offlineQueries": 80,
+  "offlineRequests": 0,
+  "credentialRejected": true,
+  "reads": 25,
+  "rfcDownloads": 1,
+  "newsResults": 8,
+  "abstracts": 1,
+  "events": [
+    {
+      "host": "www.rfc-editor.org",
+      "auth": false,
+      "secure": true
+    },
+    {
+      "host": "www.chinanews.com.cn",
+      "auth": false,
+      "secure": true
+    },
+    {
+      "host": "api.openalex.org",
+      "auth": false,
+      "secure": true
+    },
+    {
+      "host": "api.openalex.org",
+      "auth": false,
+      "secure": true
+    }
+  ]
+}

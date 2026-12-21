@@ -85,6 +85,11 @@ function main(){
     const next=json(catalog), previous=json(join(root,'data/catalog.local.json'))
     requireOk(info[0]===assetHash(catalog).toString('hex') && info[1][0]===next.items.length && info[1][1]===384,'Rebuild catalog vectors')
     requireOk(makeIndex(next.items).size>=makeIndex(previous.items).size && next.items.length>=previous.items.length*0.8,'Catalog coverage regressed')
+    if(checks.currentSource&&python===pin.python&&assets===join(root,'data')&&catalog===join(assets,'catalog.local.json')&&
+      readFileSync(join(root,'research/package.json')).equals(readFileSync(new URL('./package.json',import.meta.url)))){
+      console.log('Already current. No release created.')
+      return
+    }
     if(v.apply){
       requireOk(!existsSync(staged),'Staging path occupied')
       for (const dir of ['data','research','mcp']) mkdirSync(join(staged,dir),{recursive:true,mode:0o700})

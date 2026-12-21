@@ -4,6 +4,8 @@
 
 ## 常用入口
 
+日常使用直接调用 DSH 的 web_search 和 web_fetch。需要限定范围、核对引用或保存资料时，再用下表中的工具。升级后先看[验收汇总](../PROJECT-RECORD.md)和下文的磁盘、运行检查。
+
 只需查找研究线索时，可用 `research_compare({query:"giant panda diet bamboo",abstracts:true,maxPages:2})`。公开主题词会发往 OpenAlex。此模式与 openAccess、指定网址互斥。返回的 evidenceType 为 indexed-abstract，正文仅按索引词位重建，空格与排版可能不同。用 research_read 传入引用里的 API 网址和偏移即可复核。引用时注明摘要及 record 中的书目链接，不能据此声称已阅读论文全文。常规检索不会自动启用该模式。
 
 用 `node research/journey-check.mjs --abstracts "$HOME\.dsh\profiles\desktop" abstracts` 联网复测六个主题。用 `node research/journey-check.mjs --installed-abstracts "$HOME\.dsh\profiles\desktop" installed-abstracts` 加载安装模块，对另外三个主题独立下载复核。结果保存到 .research/journey-标签.json。
@@ -104,6 +106,17 @@ node research/install.mjs --profile "$p" --runtime "$d" --apply
 ```
 
 已有模型时，仅更新代码可执行 `node research/update.mjs --profile "$p" --runtime "$d"`，默认复用已安装的索引与模型。每次更新自动保留上一版。恢复 Local Research 版本时追加 `--restore research-release-时间戳`。两种操作默认预检，关闭桌面版后加 `--apply` 执行。回退保留当前资料库和统计，重新启动后才重新认证运行状态。原安装配置备份只适用于完全撤销安装，已卸载旧插件后不要恢复其配置。
+
+**控制回退目录占用。** 默认资产、Python 路径、清单和代码都相同时，更新会跳过切换。运行 `node research/compact.mjs --profile "$p"` 预览旧版模型去重，追加 `--apply` 执行。仅用于可信的本机配置目录，需支持硬链接，操作时不要同时升级或回退。当前版和最新一份备份保持独立。只合并旧备份里通过固定哈希和安装指纹校验的五种模型文件，跳过不符合条件的版本和有外部链接的文件。代码、目录索引、个人资料库与检索状态不参与。旧备份共享模型内容，切勿就地改写。恢复时会复制成独立文件。bytes 表示减少的重复文件字节数，资源管理器按目录累计的逻辑大小可能没有变化。
+
+**安装版专项检查。** 以下命令在仓库根目录执行。前两条使用安装资产和临时数据。第三条按固定公开样例访问 RFC Editor、中国新闻网和 OpenAlex。它观测独立 Node 进程中的 HTTP 和 Undici 请求，记录域名、HTTPS 与常见认证字段是否出现。结果保存在 .research/egress.local.json。
+
+```powershell
+$py = (Get-Content "$p/local-research/data/install.json" -Raw | ConvertFrom-Json).python
+& $py -I -B -X utf8 research/worker-check.py "$p/local-research/data"
+node research/render-check.mjs "$p"
+node research/egress-check.mjs --public "$p"
+```
 
 ```powershell
 $py = (Get-Command python.exe).Source
