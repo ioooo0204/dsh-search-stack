@@ -24,7 +24,8 @@ export async function apply(ctx) {
     const note=r.nextOffset!==null ? '\n[Continue with research_read, offset '+r.nextOffset+']' :
       r.nextPage ? '\n[Continue with research_read, page '+r.nextPage+']' :
       r.incomplete ? '\n[Extraction limit reached]' : r.sparse ? '\n[Sparse HTML. Local rendering is optional.]' : ''
-    return {url:r.url,statusCode:200,body:{kind:'text',content:r.content+note},truncated:r.nextOffset!==null||r.incomplete}
+    const label=r.format==='indexed-abstract'?'[OpenAlex indexed abstract, reconstructed spacing]\n':''
+    return {url:r.url,statusCode:200,body:{kind:'text',content:label+r.content+note},truncated:r.nextOffset!==null||r.incomplete}
   }})
   function tool(name,description,parameters,run) {
     ctx.effect(()=>ctx.tools.register(defineTool({
@@ -50,6 +51,7 @@ export async function apply(ctx) {
   tool('research_compare','Compare public sources with quoted passages. Optional followUp query and up to six trusted public URLs. URLs constrain all reading. Do not treat overlap as factual verification.',
     {query:required,followUp:{type:'string'},urls:{type:'array',items:{type:'string'}},maxPages:{type:'number'},
       openAccess:{type:'boolean',description:'Discover alternative scholarly sources through OpenAlex only, using a public topic query without seed URLs. Quotes can come from landing pages or PDFs. Do not attribute these to an unavailable original source.'},
+      abstracts:{type:'boolean',description:'For scholarly leads, search indexed OpenAlex abstracts only. Use a public topic without urls or openAccess. Cite as reconstructed abstract text only, never as full papers.'},
       diverse:{type:'boolean',description:'Prioritize distinct hosts in discovery. Host diversity does not guarantee independent evidence.'}},api.deep)
   tool('research_library','Local library. Use status for capacity or find with query for excerpts. Only at explicit user request, remember or forget a public URL. Verify documentHash before using document offsets. Stored offsets apply only to the saved copy.',
     {action:required,query:{type:'string'},url:{type:'string'}},api.library)

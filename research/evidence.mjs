@@ -111,9 +111,10 @@ function similar(a,b){
 }
 
 export function deepResearch(search,read,budget=33500) {
-  return async ({query,followUp,urls=[],maxPages=4,diverse,openAccess=false},parent)=>{
+  return async ({query,followUp,urls=[],maxPages=4,diverse,openAccess=false,abstracts=false},parent)=>{
     analyze(query)
     if(typeof openAccess!=='boolean'||(openAccess&&urls?.length))throw Error('Use boolean openAccess without seed URLs')
+    if(typeof abstracts!=='boolean'||(abstracts&&(openAccess||urls?.length)))throw Error('Use boolean abstracts alone without seed URLs')
     if(diverse!==undefined&&typeof diverse!=='boolean')throw Error('Expected boolean diverse')
     if(followUp!==undefined)analyze(followUp)
     if(!Number.isInteger(maxPages)||maxPages<1||maxPages>6||!Array.isArray(urls)||urls.length>maxPages)
@@ -123,6 +124,7 @@ export function deepResearch(search,read,budget=33500) {
     const citations=[],failures=[],rounds=[],visited=new Set(),hashes=new Set(),blocked=new Set()
     const snapshots=[]
     async function cite({page,row},q,round,revisit=false){
+      if(abstracts&&page.format!=='indexed-abstract')return 'abstract not verified'
       const selected=await bestPassage(page.content,q,signal)
       parent?.throwIfAborted()
       if(timeout.aborted&&!selected)return 'deadline'
@@ -139,6 +141,7 @@ export function deepResearch(search,read,budget=33500) {
       hashes.add(hash)
       citations.push({id:citations.length+1,round,host:new URL(page.url).hostname,url:page.url,title:row.title,
         ...(openAccess?{discovery:'OpenAlex OA',record:row.snippet}:{}),
+        ...(page.format==='indexed-abstract'?{discovery:'OpenAlex indexed abstract',evidenceType:page.format,record:row.snippet}:{}),
         offset,excerpt,matches,readAt:page.fetchedAt??new Date().toISOString(),documentHash:page.digest,
         partial:!!page.incomplete||page.nextOffset!=null||timeout.aborted,hash,rawHash:createHash('sha256').update(excerpt).digest('hex'),
         ...(overlap?{similarTo:overlap.id}:{})})
@@ -153,7 +156,7 @@ export function deepResearch(search,read,budget=33500) {
       try{
         if(seeds.length)results={sources:seeds,content:'provided'}
         else if(visited.size>=maxPages)results={sources:[],content:'reuse'}
-        else results=await search({query:q,maxResults:10,...(openAccess?{engines:['openalex'],openAccess}: {})},signal)
+        else results=await search({query:q,maxResults:10,...(openAccess||abstracts?{engines:['openalex'],openAccess,abstracts}: {})},signal)
       }
       catch(e){
         parent?.throwIfAborted()
@@ -233,6 +236,7 @@ export function deepResearch(search,read,budget=33500) {
       round.evidence=citations.filter(c=>c.round===i+1||c.alsoMatches?.round===i+1).map(c=>c.id)
     }
     return {rounds,citations,failures,common,timedOut:timeout.aborted,hosts:new Set(citations.map(c=>c.host)).size,
-      note:'Matched terms on distinct hosts are not proof of agreement or independence. Verify the passages.'}
+      note:abstracts?'Indexed abstracts only. Spacing reconstructed from token positions. Verify claims against the original papers.':
+        'Matched terms on distinct hosts are not proof of agreement or independence. Verify the passages.'}
   }
 }

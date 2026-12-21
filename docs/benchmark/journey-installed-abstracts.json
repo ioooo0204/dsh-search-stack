@@ -1,0 +1,89 @@
+[
+  {
+    "id": "migration",
+    "ms": 3459,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [],
+    "citations": [
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "22d5edf8dd5d1d9d1fb3f497a8158f5dac260591a259cae83c17317a63e4f9dd",
+        "record": "2014 https://openalex.org/W1983583059",
+        "type": "indexed-abstract",
+        "independentRead": true
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "1bbade4f1dc4755fe86545cf324a48b824109c883695f57a17a53b55ce41f957",
+        "record": "2015 https://openalex.org/W1812662347",
+        "type": "indexed-abstract",
+        "independentRead": true
+      }
+    ],
+    "failedHosts": [],
+    "hit": true
+  },
+  {
+    "id": "earth",
+    "ms": 2276,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [],
+    "citations": [
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "b607219a4466d9379792d527a62f0e95014b400d5fb4b59cb3216227b76dff1d",
+        "record": "2009 https://openalex.org/W1992681535",
+        "type": "indexed-abstract",
+        "independentRead": true
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "da28fb4cf38788eebd88ece93a33abfdb22857138929a9af65ac2cbe7e27e14f",
+        "record": "2013 https://openalex.org/W2129882942",
+        "type": "indexed-abstract",
+        "independentRead": true
+      }
+    ],
+    "failedHosts": [],
+    "hit": true
+  },
+  {
+    "id": "solar",
+    "ms": 2387,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [],
+    "citations": [
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "8bc2140a282a6ef872e2b87e8f83be0c6c7247aa321bb5d54ad7fcd199ae3ceb",
+        "record": "2018 https://openalex.org/W2904206198",
+        "type": "indexed-abstract",
+        "independentRead": true
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "a140c031bdf43929fb4684be84c02fe957556a17369f8c87102e1a66c4008ae8",
+        "record": "2019 https://openalex.org/W2913970360",
+        "type": "indexed-abstract",
+        "independentRead": true
+      }
+    ],
+    "failedHosts": [],
+    "hit": true
+  }
+]

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { analyze, lookupDocs, makeIndex, rank } from './rank.mjs'
 import { cleanUrl,request,shared } from './network.mjs'
 import { dashboard } from './dashboard.mjs'
+import { abstractUrl } from './reader.mjs'
 import { sensitiveQuery } from '../mcp/arxiv-mcp.mjs'
 
 const rich = v => Array.isArray(v) ? v.map(x=>x.value).join('') : String(v ?? '')
@@ -141,6 +142,13 @@ export function sources(load, arxiv, get = request) {
         title:r.title,snippet:[r.journalTitle,r.authorString,r.doi].filter(Boolean).join(' · '),publishedAt:r.firstPublicationDate}))
     },
     async openalex(p,signal){
+      if(p.abstracts){
+        const data=await json('https://api.openalex.org/works?'+new URLSearchParams({
+          search:p.globalQuery,filter:'is_retracted:false,has_abstract:true',per_page:'12',
+          select:'id,title,publication_year,is_retracted'}),signal)
+        return data.results.filter(w=>w?.is_retracted===false&&abstractUrl(w.id)).map(w=>({
+          url:abstractUrl(w.id),title:w.title,snippet:[w.publication_year,w.id].join(' ')}))
+      }
       if(p.openAccess){
         const data=await json('https://api.openalex.org/works?'+new URLSearchParams({
           search:p.globalQuery,filter:'is_retracted:false,is_oa:true',per_page:'16',
@@ -342,11 +350,13 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
       m.ms+=now()-start
     }
   }
-  async function search({ query,maxResults=8,engines:requested,noCache=false,newsHours,openAccess=false }, signal) {
+  async function search({ query,maxResults=8,engines:requested,noCache=false,newsHours,openAccess=false,abstracts=false }, signal) {
     signal?.throwIfAborted()
     const plan = analyze(query,index)
-    if(typeof openAccess!=='boolean'||(openAccess&&(requested?.length!==1||requested[0]!=='openalex')))
-      throw Error('Open access discovery requires OpenAlex only')
+    if(typeof openAccess!=='boolean'||typeof abstracts!=='boolean'||(openAccess&&abstracts)||
+      ((openAccess||abstracts)&&(requested?.length!==1||requested[0]!=='openalex')))
+      throw Error('Choose one literature mode with OpenAlex only')
+    if(abstracts)plan.abstracts=true
     if(openAccess)plan.openAccess=true
     const auto = choose(plan)
     // Avoid disclosing precise reference lookups when the local index already answers them.
@@ -362,7 +372,7 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
     const limit=Math.min(maxResults,20)
     if(ids.some(id=>id!=='docs') && sensitiveQuery(plan.raw))
       throw Error('Possible credential in public search. Remove it or use docs only.')
-    const key = hash(JSON.stringify([openAccess?'open-access':'source-focus',revision,plan.raw,ids,limit,newsHours]))
+    const key = hash(JSON.stringify([abstracts?'abstracts':openAccess?'open-access':'source-focus',revision,plan.raw,ids,limit,newsHours]))
     state.requests++
     const hit=!noCache&&state.cache.find(r=>r.key===key && r.expires>now())
     if (hit) { state.hits++; save(); return {...hit.value,cached:true} }

@@ -4,6 +4,10 @@
 
 ## 常用入口
 
+只需查找研究线索时，可用 `research_compare({query:"giant panda diet bamboo",abstracts:true,maxPages:2})`。公开主题词会发往 OpenAlex。此模式与 openAccess、指定网址互斥。返回的 evidenceType 为 indexed-abstract，正文仅按索引词位重建，空格与排版可能不同。用 research_read 传入引用里的 API 网址和偏移即可复核。引用时注明摘要及 record 中的书目链接，不能据此声称已阅读论文全文。常规检索不会自动启用该模式。
+
+用 `node research/journey-check.mjs --abstracts "$HOME\.dsh\profiles\desktop" abstracts` 联网复测六个主题。用 `node research/journey-check.mjs --installed-abstracts "$HOME\.dsh\profiles\desktop" installed-abstracts` 加载安装模块，对另外三个主题独立下载复核。结果保存到 .research/journey-标签.json。
+
 需要替代论文来源时可用 `research_compare({query:"coral bleaching temperature",openAccess:true})`。此选项把公开主题词发给 OpenAlex，不能同时指定 urls。仅选择标为开放且未标记撤稿的记录，优先读取 HTTPS PDF 链接，也可使用公开落地页。引用中的 discovery 和 record 标明检索渠道和书目记录。核对实际页面内容后再引用，不能将论文归于无法访问的指定机构。运行 `node research/journey-check.mjs --literature "$HOME\.dsh\profiles\desktop" oa` 可联网复测六个主题。
 
 **新闻时效。** 用 multi_search 查询“国际气候新闻”，或指定 engines 为 ["cnworld","npr"]。六个 RSS 来源在本地过滤近期条目，部分主题支持中英同义词。news 通过 Hacker News 查询，submittedAt 表示投稿时间。纯新闻检索按时间倒序，默认过去七天，“最新”取过去 24 小时，“今天”和“本周”按本机日历从零点或周一零点算起。可设置 newsHours 为 1 至 720 的整数覆盖默认值。RSS 无法保证覆盖所选时段。newsWindow.excluded 统计超期、缺失有效时间和未来记录。混合普通网页时只过滤新闻源。

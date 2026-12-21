@@ -3,6 +3,33 @@ import { createHash,randomUUID } from 'node:crypto'
 import { mkdirSync,readFileSync,writeFileSync,renameSync,unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 
+const abstractFields='?'+new URLSearchParams({select:'id,title,is_retracted,abstract_inverted_index'})
+export function abstractUrl(id){
+  const key=typeof id==='string'&&id.match(/^https:\/\/openalex\.org\/(W\d{1,18})$/)?.[1]
+  if(key)return 'https://api.openalex.org/works/'+key+abstractFields
+}
+
+function indexedAbstract(page){
+  const fail=()=>{throw Object.assign(Error('Invalid or unavailable abstract'),{reason:'invalid abstract'})}
+  if(!/^application\/json\b/i.test(page.type)||page.bytes.length>1000000)fail()
+  const work=JSON.parse(page.text())
+  const index=work?.abstract_inverted_index
+  if(work?.is_retracted!==false||abstractUrl(work.id)!==page.url||!index||typeof index!=='object'||Array.isArray(index))fail()
+  const tokens=[]
+  let chars=0,count=0
+  for(const [token,positions] of Object.entries(index)){
+    if(!token.trim()||!Array.isArray(positions)||!positions.length)fail()
+    for(const pos of positions){
+      chars+=token.length+1
+      if(chars>100000||!Number.isInteger(pos)||pos<0||pos>=10000||Object.hasOwn(tokens,pos))fail()
+      tokens[pos]=token
+      count++
+    }
+  }
+  if(!count||count!==tokens.length)fail()
+  return {content:tokens.join(' ')}
+}
+
 export function extract(load, html, base) {
   const $ = load(html)
   const title = $('head > title').first().text().trim().slice(0,200)
@@ -139,6 +166,15 @@ export function createReader(deps, get=request, processor=null, stateDir=null) {
     const denial=blocked.get(hostKey(url))
     if(denial?.until>Date.now())return {status:denial.status,wait:denial.until-Date.now()}
   }
+  async function guardedGet(url,signal,limit){
+    const denial=cooling(url)
+    if(denial)throw Object.assign(Error('Host cooldown'),denial)
+    try{return await get(url,signal,limit)}
+    catch(e){
+      if(!signal?.aborted&&([401,403,429].includes(e.status)||e.wait>0))remember(hostKey(url),e)
+      throw e
+    }
+  }
   async function read({url,offset=0,length=16000,render:allowRender=false,ocr=false,tables=false,page:start}, parent) {
     if (start!==undefined && (!Number.isSafeInteger(start)||start<1)) throw Error('Invalid page')
     if (!Number.isSafeInteger(offset)||offset<0||!Number.isInteger(length)||length<1||length>100000)
@@ -160,7 +196,7 @@ export function createReader(deps, get=request, processor=null, stateDir=null) {
         page=pdfs.get(target)?.page
         if(!page){
           metrics.downloads++
-          page=await get(target,signal,12_000_000)
+          page=await guardedGet(target,signal,12_000_000)
           if(page.attempts>1)metrics.recovered++
           metrics.bytes+=page.bytes.length
         }
@@ -169,7 +205,6 @@ export function createReader(deps, get=request, processor=null, stateDir=null) {
         if(signal.aborted)throw e
         metrics.failed++
         failures[e.status?'http':Object.hasOwn(failures,e.phase)?e.phase:'other']++
-        if([401,403,429].includes(e.status)||e.wait>0)remember(hostKey(target),e)
         throw e
       }
       const processPage=async (image,office)=>{
@@ -177,7 +212,11 @@ export function createReader(deps, get=request, processor=null, stateDir=null) {
         return processor.call('extract',{bytes:page.bytes.toString('base64'),image,office,page:start??1,force:ocr,tables},signal)
       }
       let result,format
-      if (/^application\/pdf\b/i.test(page.type)||page.bytes.subarray(0,5).toString()==='%PDF-') {
+      if(/^https:\/\/api\.openalex\.org\/works\/W\d{1,18}\?/.test(target)&&target.endsWith(abstractFields)){
+        if(page.url!==target)throw Error('Abstract URL changed')
+        result=indexedAbstract(page)
+        format='indexed-abstract'
+      } else if (/^application\/pdf\b/i.test(page.type)||page.bytes.subarray(0,5).toString()==='%PDF-') {
         format='pdf'
         if(!pdfs.has(target)){
           if(pdfs.size>=2)pdfs.delete(pdfs.keys().next().value)
@@ -224,6 +263,7 @@ export function createReader(deps, get=request, processor=null, stateDir=null) {
       nextOffset:next<item.content.length?next:null,incomplete:!!item.incomplete,sparse:!!item.sparse}
   }
   read.cooling=cooling
+  read.guardedGet=guardedGet
   read.stats=()=>({...metrics,failures:{...failures},pending:pending.size,hostsCooling:[...blocked.values()].filter(x=>x.until>Date.now()).length})
   return read
 }

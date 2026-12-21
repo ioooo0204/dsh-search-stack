@@ -1,0 +1,202 @@
+[
+  {
+    "id": "nature",
+    "ms": 4085,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [],
+    "citations": [
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "c7eaa4678ef50c58ef13d2658a2cd04eb6db8a2317b07924abc46faee851c9a3",
+        "record": "2017 https://openalex.org/W2622753814",
+        "type": "indexed-abstract"
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "9d5aad51bd95e0bae24a98f03fd38612ec1d3f303df492a398195fd0a83eb6f1",
+        "record": "2021 https://openalex.org/W3179947551",
+        "type": "indexed-abstract"
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "b558d0d7ba3a0a02cb971e23de1d929686f7c8c11bd1ffa3a284e43c902c1b73",
+        "record": "2015 https://openalex.org/W2219066070",
+        "type": "indexed-abstract"
+      }
+    ],
+    "failedHosts": [],
+    "hit": true
+  },
+  {
+    "id": "island",
+    "ms": 3279,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [],
+    "citations": [
+      {
+        "host": "api.openalex.org",
+        "hit": false,
+        "offset": 0,
+        "hash": "3f062355e2e39eb4cf4d0821b15f40e83557c84558620b9742df394ae6806afe",
+        "record": "2017 https://openalex.org/W2755269651",
+        "type": "indexed-abstract"
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": false,
+        "offset": 0,
+        "hash": "e7b30b7966ea249cd29353d2b510785cdea0fc264513cb9ff6fb7702bdfe8802",
+        "record": "2006 https://openalex.org/W2003230453",
+        "type": "indexed-abstract"
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "96981d61fb93a38a3359d00441f9e2bc8d2489ff329e46a712ef9fa28da5de21",
+        "record": "2008 https://openalex.org/W2240969705",
+        "type": "indexed-abstract"
+      }
+    ],
+    "failedHosts": [],
+    "hit": true
+  },
+  {
+    "id": "museum",
+    "ms": 2830,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [
+      "no matching passage",
+      "no matching passage"
+    ],
+    "citations": [
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "ee4ba299e2d0668b61f61fba011366e4ef105a9a04e67ae62cb688c1a6343abd",
+        "record": "2004 https://openalex.org/W2258061119",
+        "type": "indexed-abstract"
+      }
+    ],
+    "failedHosts": [
+      "api.openalex.org",
+      "api.openalex.org"
+    ],
+    "hit": true
+  },
+  {
+    "id": "ocean",
+    "ms": 2878,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [],
+    "citations": [
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 180,
+        "hash": "081bea081a86679b580fc6f9cbef97fdb706d25966bd0185eba18346abb121d3",
+        "record": "1998 https://openalex.org/W1986740515",
+        "type": "indexed-abstract"
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "ac141b4373c112637caedff319954e36b45a98f3e46a7d3dd3c17d88ce1c1b02",
+        "record": "2005 https://openalex.org/W2131060860",
+        "type": "indexed-abstract"
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 1080,
+        "hash": "032d4364ca6eb3903c4c81b320e58b2a4e5417df4ebdf279484ba156458a0170",
+        "record": "1998 https://openalex.org/W2164428407",
+        "type": "indexed-abstract"
+      }
+    ],
+    "failedHosts": [],
+    "hit": true
+  },
+  {
+    "id": "ice",
+    "ms": 3046,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [],
+    "citations": [
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 720,
+        "hash": "1a4936063229610a83023199f05c2a2a0f4e5067d3f05c7bf4de32d300b61b2a",
+        "record": "2011 https://openalex.org/W2044022736",
+        "type": "indexed-abstract"
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "6c9d343b6dd33b8be18f6453a506db2f31ec43a92e565fb99e6c7c0c524a112e",
+        "record": "2021 https://openalex.org/W3122185338",
+        "type": "indexed-abstract"
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "15100aee0b0ef58a2d66e7f8ce04703fc9b0fa4021ca55ecd0194fd3082322a8",
+        "record": "2025 https://openalex.org/W4392658452",
+        "type": "indexed-abstract"
+      }
+    ],
+    "failedHosts": [],
+    "hit": true
+  },
+  {
+    "id": "space",
+    "ms": 2856,
+    "route": "openalex=nonempty",
+    "timeout": false,
+    "failures": [],
+    "citations": [
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "68949d35b1b4f5be92aee67df065f536c251d3a93a6600d93fcc591c0ea2f2cb",
+        "record": "2005 https://openalex.org/W1601929268",
+        "type": "indexed-abstract"
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "364b427a0f72e7c9ef02f389bf992f8ea984dcdd8956dcd19241ccf36f45df33",
+        "record": "2019 https://openalex.org/W2951933838",
+        "type": "indexed-abstract"
+      },
+      {
+        "host": "api.openalex.org",
+        "hit": true,
+        "offset": 0,
+        "hash": "053bc6f0b1e88009947a57c84b922885003ec4a1ec0074f1ca24044ee9039080",
+        "record": "2005 https://openalex.org/W2141937150",
+        "type": "indexed-abstract"
+      }
+    ],
+    "failedHosts": [],
+    "hit": true
+  }
+]

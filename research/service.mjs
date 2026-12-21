@@ -23,7 +23,7 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
   const fallbacks={retrieval:0,rerank:0}
   const diagnostics=()=>({builtAt,entries:items.length,reader:read.stats(),fallbacks:{...fallbacks},
     catalogAligned:!!aligned,local:processor?.state()??null})
-  const drivers=sources(load,paper)
+  const drivers=sources(load,paper,read.guardedGet)
   if(aligned)drivers.docs=async(plan,signal)=>{
     const exact=lookupDocs(plan)
     if(plan.rfc || exact[0]?.relevance>=12)return exact
