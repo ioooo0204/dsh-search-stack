@@ -12,7 +12,7 @@
 | `multi_search` | 参数 query、maxResults 和可选 engines。指定 `["docs"]` 可强制离线查目录。最多指定三个来源。noCache=true 跳过检索结果缓存的读写，仍遵守冷却和 RSS 本地缓存。seenIn 仅表示不同引擎收录。 |
 | `platform_search` | 指定 platform 和 query，可选 github、npm、pypi、wikipedia、stackoverflow、hn、huggingface、crossref、arxiv、openalex、europepmc、crates、news、ithome、oschina、people、chinanews、cnworld、npr。PyPI 用精确包名。 |
 | `research_compare` | query 可配 followUp，默认读 4 页，maxPages 上限 6。提供 urls 时只查这些地址。返回原文片段、偏移、时间、摘要哈希和失败原因。跨域词语重合不能证明来源独立或结论一致。 |
-| `research_library` | 用户明确要求后用 remember 和 url 保存，forget 和 url 删除。find 和 query 只查本地。最多 200 个无查询参数的公开地址，每篇最多 36000 字符，partial 标记未存完的页面。 |
+| `research_library` | 用户明确要求后用 remember 和 url 保存，forget 和 url 删除。find 和 query 只查本地。status 查看容量。最多 200 个无查询参数的公开地址、合计 7800 个片段，每篇最多 100000 个 UTF-16 代码单元。partial 标记未存完的页面。 |
 | `web_fetch` | 读取直接可访问的公开 HTML、文本、PDF 或 Office 文档。默认返回前 24000 字符。 |
 | `research_read` | 传入原 URL 和上段 nextOffset，按需设置 length，单段最多 100000 个 UTF-16 代码单元。incomplete 表示已到文档提取上限。 |
 | `research_status` | 查看每个来源的成功、空结果、错误、冷却时间、缓存命中和目录规模。 |
@@ -31,6 +31,10 @@
 **文档与溯源。** DOCX 提取段落，PPTX 按幻灯片文件编号读取，XLSX 按可见工作表读取单元格地址及已存值，不计算公式或加载外链。排版、图表和批注可能缺失。单个 XML 部件上限 8 MB，读取部件合计上限 24 MB，输出最多 100 万字符。网页支持 gzip、deflate、Brotli 和 HTML 字符集声明。research_read 的 fetchedAt 是抓取时间，digest 是当前提取窗口的 SHA-256。续读同一窗口时先比对 digest。research_compare 的 timedOut 表示总体超时，仍会返回已取得的摘录。research_status.reader 展示进程内下载次数、字节数、合并请求及冷却主机数，不输出查询内容。
 
 ## 查看开发题报告
+
+**核对资料库摘录。** 新保存的页面有 documentHash 和 readAt。location 为 document 时，用 research_read 传原 URL、offset 和 length，并核对 digest 与 documentHash。两者不同表示网页提取结果已变化。location 为 stored 时，偏移仅针对旧版保存的文本。达到总片段或页面上限后返回 saved=false，既有内容保持不变。资料库不会自动淘汰历史页面。
+
+**离线验证。** 使用安装环境的 Python 执行 `& $py -I -B -X utf8 research/library-check.py "$p\local-research\data"`，从安装目录读取模型，在临时目录验证长文、非 BMP 字符偏移、旧版写入和删除。执行 `& $py -I -B research/postings-check.py` 测量索引内存并核对 25 组词法排序。两者都不会修改个人资料库。
 
 **排查空结果。** 通过 research_status 查看最近 100 次已完成检索的耗时和结果，排除缓存命中与合并的重复请求。ok 表示来源均正常且有结果，empty 表示全部返回空，filtered 表示过滤后无合格链接，partial 表示部分来源不可用，unavailable 表示本次所有来源不可用。partial 也可能没有结果。reader 和 fallbacks 是当前进程计数，分别显示下载及语义处理降级情况。运行面板在搜索保存时更新。
 

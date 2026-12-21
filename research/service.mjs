@@ -57,15 +57,19 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
   const engine=createSearch({items,drivers,dir:stateDir,revision:['official',builtAt,!!aligned,!!processor],timeout:6500,rerank:processor?rerank:null,diagnostics})
   async function library({action,query,url},signal){
     if(!processor)throw Error('Local index unavailable')
+    if(action==='status')return processor.call('library',{action},signal)
     if(action==='find')return processor.call('library',{action,query:analyze(query).raw},signal)
-    if(!['remember','forget'].includes(action))throw Error('Use remember, find or forget')
+    if(!['remember','forget'].includes(action))throw Error('Use status, remember, find or forget')
     const target=cleanUrl(url)
     if(target.search)throw Error('Only canonical public URLs without query parameters can be saved')
     if(action==='forget')return processor.call('library',{action,url:target.href},signal)
-    const page=await read({url:target.href,length:36000},signal)
+    const page=await read({url:target.href,length:100000},signal)
     if(page.sparse || new URL(page.url).search) throw Error('Cannot save an incomplete shell or URL with parameters')
-    const r=await processor.call('library',{action,url:target.href,title:page.content.split('\n')[0],content:page.content},signal)
-    return {...r,partial:page.incomplete||page.nextOffset!=null}
+    const content=page.content.replace(/[\uD800-\uDBFF]$/,'')
+    const partial=page.incomplete||page.nextOffset!=null||content.length!==page.content.length
+    const r=await processor.call('library',{action,url:target.href,title:content.split('\n',1)[0],content,
+      partial,digest:page.digest,fetchedAt:page.fetchedAt},signal)
+    return r.saved===false?r:{...r,partial,documentHash:page.digest}
   }
   return {...engine,read,paper,library,deep:deepResearch(engine.search,read),close:()=>processor?.stop(),
     stats:()=>({...engine.stats(),...diagnostics()})}

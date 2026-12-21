@@ -33,9 +33,15 @@ def benchmark(archive,models,cache):
     extra=Path(cache).with_suffix('.english.npy')
     if not extra.exists():
         np.save(extra,english.encode((' '.join(d) for d in pairs),limit=256,batch=12))
-    ranker=Retriever(pairs,np.load(cache,allow_pickle=False),encoder,
-                     (english,np.load(extra,allow_pickle=False)))
-    output={"corpus":len(pairs),"queries":len(ids),"sample":hashlib.sha256(','.join(ids).encode()).hexdigest()}
+    storage='--storage' in sys.argv
+    def matrix_for(path):
+        data=np.load(path,allow_pickle=False)
+        if data.shape!=(len(pairs),384) or not np.isfinite(data).all():
+            raise ValueError('Invalid embedding cache')
+        return data.astype('<f2').astype(np.float32) if storage else data
+    ranker=Retriever(pairs,matrix_for(cache),encoder,(english,matrix_for(extra)))
+    output={"corpus":len(pairs),"queries":len(ids),"sample":hashlib.sha256(','.join(ids).encode()).hexdigest(),
+            "split":['development','holdout','replication'][start//100],"storage":"float16" if storage else "float32"}
     ranks=[[],[]]
     for qid in ids:
         expected=labels[qid]

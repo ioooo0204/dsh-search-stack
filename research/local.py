@@ -62,16 +62,41 @@ def rerank(q,documents):
     return [int(i) for i in np.argsort(-dense)]
 
 
+def units(text):
+    """Offsets exposed to DSH and research_read count UTF-16 code units."""
+    return len(text.encode('utf-16-le'))//2
+
+
+MAX_PAGES=200
+MAX_CHUNKS=7800
+MAX_UNITS=100000
+VECTOR_BYTES=384*2
+
+
+def capacity(db=None,exclude=None):
+    count,chunks=0,0
+    if db is not None:
+        count,used=db.execute("SELECT count(*),coalesce(sum(length(vec)),0) FROM pages WHERE url IS NOT ?",(exclude,)).fetchone()
+        chunks=used//VECTOR_BYTES
+    return dict(pages=count,chunks=chunks,maxPages=MAX_PAGES,maxChunks=MAX_CHUNKS,maxUnitsPerPage=MAX_UNITS)
+
+
 @lru_cache(maxsize=1)
 def reading_index(path, revision):
     # Reuse token postings between searches without keeping a database handle open.
     pairs,refs,arrays,other=[],[],[],[]
     db=sqlite3.connect(path,timeout=3)
     try:
+        has_meta=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_meta'").fetchone()
+        meta=dict(db.execute("SELECT url,info FROM reading_meta")) if has_meta else {}
         for url,title,data,blob,en in db.execute("SELECT * FROM pages ORDER BY url"):
             parts=json.loads(data)
             pairs.extend((title,p) for p in parts)
-            refs.extend((url,i) for i in range(len(parts)))
+            info=json.loads(meta[url]) if url in meta else {'location':'stored'}
+            offset=0
+            for part in parts:
+                refs.append(dict(info,url=url,offset=offset,length=units(part)))
+                offset+=units(part[:940])
             arrays.append(np.frombuffer(blob,dtype='<f2').reshape(len(parts),384))
             other.append(np.frombuffer(en,dtype='<f2').reshape(len(parts),384))
     finally:
@@ -85,6 +110,14 @@ def reading_index(path, revision):
 def library(args):
     path=root/'reading.sqlite'
     action=args["action"]
+    if action=="status":
+        if not path.exists():
+            return capacity()
+        db=sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=3)
+        try:
+            return capacity(db)
+        finally:
+            db.close()
     if action=="find":
         if not path.exists():
             return []
@@ -93,27 +126,47 @@ def library(args):
         if not engine:
             return []
         _,order=engine.search(args['query'],6)
-        return [dict(url=refs[i][0],offset=refs[i][1]*940,title=engine.docs[i][0],excerpt=engine.docs[i][1]) for i in order]
+        # Diversify within the top six only, without admitting lower-ranked passages.
+        first,rest={},[]
+        for i in order:
+            url=refs[i]['url']
+            if url in first:
+                rest.append(i)
+            else:
+                first[url]=i
+        picks=(list(first.values())+rest)[:6]
+        return [dict(refs[i],title=engine.docs[i][0],excerpt=engine.docs[i][1]) for i in picks]
     reading_index.cache_clear()
     db=sqlite3.connect(path,timeout=3)
     try:
         db.execute("CREATE TABLE IF NOT EXISTS pages (url TEXT PRIMARY KEY, title TEXT, data TEXT, vec BLOB, english BLOB)")
+        # Keep the original five-column layout for rollback. Legacy writes must invalidate stale offsets.
+        db.execute("CREATE TABLE IF NOT EXISTS reading_meta (url TEXT PRIMARY KEY, info TEXT)")
+        db.execute("CREATE TRIGGER IF NOT EXISTS clear_insert AFTER INSERT ON pages BEGIN DELETE FROM reading_meta WHERE url=NEW.url; END")
+        db.execute("CREATE TRIGGER IF NOT EXISTS clear_delete AFTER DELETE ON pages BEGIN DELETE FROM reading_meta WHERE url=OLD.url; END")
         if action=="remember":
-            content=args["content"][:36000].strip()
-            if not content or len(args["url"])>2048:
+            content=args["content"]
+            if not content.strip() or units(content)>MAX_UNITS or len(args["url"])>2048:
                 raise ValueError()
             parts=[content[i:i+1050] for i in range(0,len(content),940)]
             title=args["title"][:180]
             passages=[title+' '+p for p in parts]
-            vec=model().encode(passages,limit=240)
-            english=model('english').encode(passages,limit=256)
-            if db.execute("SELECT count(*) FROM pages WHERE url<>?",(args['url'],)).fetchone()[0]>=200:
-                raise ValueError('Reading index full')
+            available=capacity(db,args['url'])
+            if available['pages']>=MAX_PAGES or available['chunks']+len(parts)>MAX_CHUNKS:
+                return dict(saved=False,reason='Reading index full. Forget a saved page before adding another.',capacity=capacity(db))
+            unique=list(dict.fromkeys(passages))
+            positions={s:i for i,s in enumerate(unique)}
+            ids=[positions[s] for s in passages]
+            vec=model().encode(unique,limit=240)[ids]
+            english=model('english').encode(unique,limit=256)[ids]
             db.execute("INSERT OR REPLACE INTO pages VALUES(?,?,?,?,?)",
                        (args["url"],title,json.dumps(parts,ensure_ascii=False),vec.astype('<f2').tobytes(),
                         english.astype('<f2').tobytes()))
+            info={'location':'document' if args.get('digest') else 'stored',
+                  'partial':bool(args.get('partial')),'documentHash':args.get('digest'),'readAt':args.get('fetchedAt')}
+            db.execute("INSERT INTO reading_meta VALUES(?,?)",(args['url'],json.dumps(info)))
             db.commit()
-            return {"chunks":len(parts),"storedCharacters":len(content)}
+            return {"saved":True,"chunks":len(parts),"storedCharacters":units(content)}
         if action=="forget":
             db.execute('PRAGMA secure_delete=ON')
             cur=db.execute("DELETE FROM pages WHERE url=?",(args["url"],))
