@@ -1,6 +1,6 @@
 # 搜索补丁器与旧版迁移
 
-[补丁器](apply-search-patches.mjs)是独立的 Node.js 22+ 脚本，**不安装依赖、不执行插件、不访问网络，默认只检查当前目录**。请先读[零费用配置](../config/cordis-snippet.yml)和[升级指南](../docs/UPGRADE.md)。不要把补丁加入 `postinstall`：在人工校验完成前不要启动该 profile。
+[补丁器](apply-search-patches.mjs)是独立的 Node.js 22+ 脚本，**不安装依赖、不执行插件、不访问网络，默认只检查当前目录**。请先读[零费用配置](../config/cordis-snippet.yml)和[旧版升级指南](https://github.com/ioooo0204/dsh-search-stack/blob/d22308a3564ee18cf7ee48994ced759416fd4350/docs/UPGRADE.md)。不要把补丁加入 `postinstall`：在人工校验完成前不要启动该 profile。
 
 ## 在隔离 profile 上运行
 

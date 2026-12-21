@@ -2,7 +2,7 @@
 
 > 当前独立插件请看 [Local Research](../research/README.md)。下文的 Union Search、ddg/http 和手动观测步骤适用于旧基线。独立插件用 `node verify/profile.mjs --profile <目录>` 自动读取最近的运行观测。
 
-[快速上手](../docs/QUICKSTART.md) · [补丁状态与恢复](../patches/README.md) · [检索与抓取质量对照](../docs/benchmark/README.md)
+[旧版快速上手](https://github.com/ioooo0204/dsh-search-stack/blob/d22308a3564ee18cf7ee48994ced759416fd4350/docs/QUICKSTART.md) · [补丁状态与恢复](../patches/README.md) · [检索与抓取质量对照](../docs/benchmark/README.md)
 
 这项检查只回答两个问题：目标 profile 的搜索包和补丁是否与审过的版本一致？本次运行的宿主是否真的按基线选择 provider？它**不启动 DSH、不改文件、不请求网页或模型、不读取凭据中心，不查账单**。不要把正在使用的 profile 或完整日志交给验收工具。
 

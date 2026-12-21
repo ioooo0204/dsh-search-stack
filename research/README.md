@@ -50,7 +50,7 @@
 
 **目录复测。** 在仓库根目录运行 `node research/collection-check.mjs --offline .research/catalog.local.json`。换用 `--public` 并在末尾追加 profile 路径会获取每题首条原文，结果在 .research/collections.local.json。使用 `--changed` 可复用上一次观测，只检查 URL 改变的题目，跳过上次被拒绝或限流的题。后者仅适合调试，不用于验证时效性。
 
-[扩充后复测](../docs/benchmark/research-expanded-20261216.json)和[早期观测](../docs/benchmark/research-20261216.json)只保存公开题编号、命中名次、耗时和来源状态。重建交互报告可运行以下命令。报告不联网，可按题目、语言、命中情况和路由筛选。完整条件见[项目记录](../PROJECT-RECORD.md)。观测没有包含账单或原始 URL，不能用于证明费用或重新标注。
+[扩充后复测](../docs/benchmark/research-expanded-20261216.json)只保存公开题编号、命中名次、耗时和来源状态。重建交互报告可运行以下命令。报告不联网，可按题目、语言、命中情况和路由筛选。完整条件见[项目记录](../PROJECT-RECORD.md)。观测没有包含账单或原始 URL，不能用于证明费用或重新标注。
 
 ```powershell
 node research/report.mjs docs/benchmark/research-expanded-20261216.json report.local.html
@@ -86,6 +86,8 @@ node research/cli.mjs status --data "$p\local-research\data"
 
 安装后打开 profile 中的 `local-research/data/dashboard.html`，查询后刷新查看本地快照。非空率和命中指定原文是两个指标。宿主启动约 9 秒后、此后每 5 分钟重新检查宿主版本、安装指纹、活跃插件、提供器和八个工具，失败写宿主警告。运行报告保存在 `data/runtime.local.json`，保留最近 30 个 UTC 日的采样数、失败数及首末采样时间。验收器拒绝超过 15 分钟的旧证据。停机期间没有采样，报告不能证明持续在线或账单情况。
 
+### 官方目录与基础安装
+
 首次建库访问 [catalog.mjs](catalog.mjs) 列出的官方目录，不递归访问子页。未成功的站点可能缺失。[SQLite 文档目录](https://www.sqlite.org/docs.html)不可用时补充人工核对的 18 个官方链接，linkOnly 表示仅有目录信息，无法保证本站正文可下载。下次建库仍会尝试更新该来源。离线测试只取目录前三项，按题库 URL 规则匹配，包含额外的八题。仓库不分发抓取的目录数据。
 
 读取 HTML 时保留正文内的图片说明、SVG 标题和 MathML 替代文本。运行 `node research/html-check.mjs "$p"` 可用已安装依赖离线检查提取效果。网络请求只在 TCP 建连阶段尝试同一次解析得到且已验证的备用地址，每个地址族最多三个，连接和 TLS 握手合计上限 8 秒。运行面板按阶段显示下载失败次数。遇到 HTTP 拒绝不会改用其他地址重放。
@@ -105,11 +107,15 @@ node research/install.mjs --profile "$p" --runtime "$d"
 node research/install.mjs --profile "$p" --runtime "$d" --apply
 ```
 
+### 更新和恢复
+
 已有模型时，仅更新代码可执行 `node research/update.mjs --profile "$p" --runtime "$d"`，默认复用已安装的索引与模型。每次更新自动保留上一版。恢复 Local Research 版本时追加 `--restore research-release-时间戳`。两种操作默认预检，关闭桌面版后加 `--apply` 执行。回退保留当前资料库和统计，重新启动后才重新认证运行状态。原安装配置备份只适用于完全撤销安装，已卸载旧插件后不要恢复其配置。
 
 **控制回退目录占用。** 默认资产、Python 路径、清单和代码都相同时，更新会跳过切换。运行 `node research/compact.mjs --profile "$p"` 预览旧版模型去重，追加 `--apply` 执行。仅用于可信的本机配置目录，需支持硬链接，操作时不要同时升级或回退。当前版和最新一份备份保持独立。只合并旧备份里通过固定哈希和安装指纹校验的五种模型文件，跳过不符合条件的版本和有外部链接的文件。代码、目录索引、个人资料库与检索状态不参与。旧备份共享模型内容，切勿就地改写。恢复时会复制成独立文件。bytes 表示减少的重复文件字节数，资源管理器按目录累计的逻辑大小可能没有变化。
 
-**安装版专项检查。** 以下命令在仓库根目录执行。前两条使用安装资产和临时数据。第三条按固定公开样例访问 RFC Editor、中国新闻网和 OpenAlex。它观测独立 Node 进程中的 HTTP 和 Undici 请求，记录域名、HTTPS 与常见认证字段是否出现。结果保存在 .research/egress.local.json。
+### 安装版专项检查
+
+以下命令在仓库根目录执行。前两条使用安装资产和临时数据。第三条按固定公开样例访问 RFC Editor、中国新闻网和 OpenAlex。它观测独立 Node 进程中的 HTTP 和 Undici 请求，记录域名、HTTPS 与常见认证字段是否出现。结果保存在 .research/egress.local.json。
 
 ```powershell
 $py = (Get-Content "$p/local-research/data/install.json" -Raw | ConvertFrom-Json).python
@@ -117,6 +123,8 @@ $py = (Get-Content "$p/local-research/data/install.json" -Raw | ConvertFrom-Json
 node research/render-check.mjs "$p"
 node research/egress-check.mjs --public "$p"
 ```
+
+### 安装模型和重建向量
 
 ```powershell
 $py = (Get-Command python.exe).Source

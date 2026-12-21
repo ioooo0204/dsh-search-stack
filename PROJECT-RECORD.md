@@ -17,6 +17,12 @@
 
 安装指纹改用 512 KiB 分块计算。对同一份安装文件分别启动全新 Node 进程，调用 audit.mjs 的 digest 后读取 process.resourceUsage().maxRSS，峰值从 233,404 KiB 降至 46,076 KiB，指纹相同，单次耗时分别为 161 和 158 ms。仅衡量校验进程。上述观测覆盖已测试的机器、来源和任务，未来宿主版本、站点可达性和未见问题仍需按实际变化复核。
 
+收尾时已清理 14 个旧回退目录，保留通过预检的最近一次回退和首次安装配置。清理后运行验收仍为 ready。
+
+## 历史观测与决策
+
+以下数据对应当时版本。现行操作以 [Local Research 指南](research/README.md) 为准。
+
 ## 2026-12-21 新闻时间范围与多语言路由
 
 [同批订阅观测](docs/benchmark/news-routes.json)使用安装版 5089be8 和候选版，在内存中复用每个地址的响应。新增 9 个 RSS 来源均有过去七天的条目。按来源复测 15 个订阅和 Hacker News，people 全部过期，其他来源均有合格结果。候选版 11 个查询中 10 个返回条目，未发现超出指定时间的结果。此前走普通网页的查询标为 skipped，未测其网页命中。观测只衡量时间和数量。
@@ -125,7 +131,7 @@ Local Research 的安装与更新预检允许宿主版本变化，旧版 Union �
 
 桌面配置已卸载 dsh-union-search 和 dsh-web-fetch-playwright，显式固定 cheerio、unpdf 和 playwright-core。无旧插件的隔离环境实测安装、升级、恢复成功。桌面重启后 9 项磁盘检查、9 项运行检查通过。以后使用 [Local Research 更新与回退](research/README.md)，下文旧插件的记录只供历史参考。
 
-这份文件保留**决策、版本、历史问题和验证证据**，不是可以照搬的运行配置。当前入口是 [README](README.md)；安装与回滚分别看[快速上手](docs/QUICKSTART.md)和[升级指南](docs/UPGRADE.md)。
+这份文件保留**决策、版本、历史问题和验证证据**，不是可以照搬的运行配置。当前入口是 [README](README.md)；安装与回滚见[维护指南](research/README.md)。
 
 ## 2026-12-16 检索扩充与桌面验收
 
@@ -188,7 +194,7 @@ python -I -B research/independent.py .research/scifact.zip .research/models .res
 
 ## 2026-12-13：安装版本核对
 
-独立审核 npm 发布文件后加入 Union Search `0.41.3`，保持 `0.41.2` 可用。两版的 69 项引擎清单一致，仍只允许原有四个；每个版本识别自己的官方原件、完整旧产物与本版输出，拒绝混用恢复原件。真实桌面 profile 的只读检查发现安装的是 `0.41.3` 并保留旧补丁，同时 Playwright 也仍待迁移；没有写入该 profile。另查证 DSH `0.3.0-rc.1` 不在当前 Union Search 声明的宿主范围内，详见[升级指南](docs/UPGRADE.md)。
+独立审核 npm 发布文件后加入 Union Search `0.41.3`，保持 `0.41.2` 可用。两版的 69 项引擎清单一致，仍只允许原有四个；每个版本识别自己的官方原件、完整旧产物与本版输出，拒绝混用恢复原件。真实桌面 profile 的只读检查发现安装的是 `0.41.3` 并保留旧补丁，同时 Playwright 也仍待迁移；没有写入该 profile。另查证 DSH `0.3.0-rc.1` 不在当前 Union Search 声明的宿主范围内，详见[升级指南](https://github.com/ioooo0204/dsh-search-stack/blob/d22308a3564ee18cf7ee48994ced759416fd4350/docs/UPGRADE.md)。
 
 ## 2026-12-13：发布收尾与第二轮验证
 
@@ -210,7 +216,7 @@ python -I -B research/independent.py .research/scifact.zip .research/models .res
 |---|---|---|
 | 引擎登记数、可匿名调用和真正零费用被混为一谈 | 锁定发布版本，列出全部 69 个 ID，只保留四个通用候选。关闭内置计费提供器，平台列表独立管理 | [策略与版本](config/zero-cost-policy.json) · [生成器](config/policy.mjs) · [配置](config/cordis-snippet.yml) |
 | 旧补丁只改路由头、靠局部字符串判定，可能误认或失配 | 核对包、版本与完整入口指纹，限制通用引擎范围，默认只读，显式应用与配对还原 | [补丁器](patches/apply-search-patches.mjs) · [测试](patches/apply-search-patches.test.mjs) |
-| 旧抓取把失败 URL 交给外部服务，有隐私、计费和错误语义问题 | 可识别的旧版转发退役，基线用原生 HTTP。仅把本地渲染留作手动选项 | [边界说明](docs/ARCHITECTURE.md) · [渲染选项](config/playwright-opt-in.yml) |
+| 旧抓取把失败 URL 交给外部服务，有隐私、计费和错误语义问题 | 可识别的旧版转发退役，基线用原生 HTTP。仅把本地渲染留作手动选项 | [边界说明](https://github.com/ioooo0204/dsh-search-stack/blob/d22308a3564ee18cf7ee48994ced759416fd4350/docs/ARCHITECTURE.md) · [渲染选项](config/playwright-opt-in.yml) |
 | 旧依赖模板混入无关的桌面插件、本地相对依赖及自动钩子 | 改为最小 profile 合并示例，MCP 逐个启用，不在启动时自动拉取最新包 | [依赖示例](config/package.json) · [MCP 模板](config/mcp-snippet.yml) |
 | 论文检索需明确区分无结果、错误与版本 | 单文件 arXiv MCP，保留指定版本、按字段/类别检索、分页、队列限速、缓存及取消；增加真实 stdio 子进程测试 | [接口与限制](mcp/README.md) · [测试](mcp/arxiv-mcp.test.mjs) |
 | 旧评估不可复现 | 用固定中英文原文题集和两类抓取样本，离线评分；明确手填的调用记录不是账单证明 | [验收说明](docs/benchmark/README.md) · [评分器](docs/benchmark/score.mjs) |
