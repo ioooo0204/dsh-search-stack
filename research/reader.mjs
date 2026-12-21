@@ -1,5 +1,7 @@
 import { request, cleanUrl, shared } from './network.mjs'
-import { createHash } from 'node:crypto'
+import { createHash,randomUUID } from 'node:crypto'
+import { mkdirSync,readFileSync,writeFileSync,renameSync,unlinkSync } from 'node:fs'
+import { join } from 'node:path'
 
 export function extract(load, html, base) {
   const $ = load(html)
@@ -95,12 +97,48 @@ async function pdfText(deps, bytes, signal, canScan) {
   } finally {await doc.loadingTask.destroy()}
 }
 
-export function createReader(deps, get=request, processor=null) {
+export function createReader(deps, get=request, processor=null, stateDir=null) {
   const documents=new Map()
   const pdfs=new Map()
   const pending=new Map(),blocked=new Map()
   const failures={dns:0,connect:0,tls:0,headers:0,body:0,http:0,other:0}
   const metrics={reads:0,hits:0,merged:0,downloads:0,failed:0,bytes:0,recovered:0}
+  const file=stateDir&&join(stateDir,'reader-cooldown.json')
+  const hostKey=url=>createHash('sha256').update(new URL(url).hostname.replace(/\.$/,'')).digest('hex')
+  if(file){
+    try{
+      const saved=JSON.parse(readFileSync(file,'utf8'))
+      for(const [key,v] of Object.entries(saved)){
+        if(blocked.size>=128)break
+        if(/^[a-f0-9]{64}$/.test(key)&&Number.isSafeInteger(v?.until)&&v.until>Date.now()&&
+           Number.isInteger(v.status)&&v.status>=100&&v.status<=599)
+          blocked.set(key,{until:v.until,status:v.status})
+      }
+    }catch(e){if(e.code!=='ENOENT')metrics.persistError=true}
+  }
+  function remember(host,error){
+    const now=Date.now()
+    for(const [key,v] of blocked)if(v.until<=now)blocked.delete(key)
+    const until=Math.min(Number.MAX_SAFE_INTEGER,now+Math.max(900000,error.wait||0))
+    if(blocked.get(host)?.until>=until)return
+    if(blocked.size>=128&&!blocked.has(host))blocked.delete(blocked.keys().next().value)
+    blocked.set(host,{status:error.status,until})
+    if(!file)return
+    const temp=file+'.'+randomUUID()+'.tmp'
+    try{
+      mkdirSync(stateDir,{recursive:true,mode:0o700})
+      writeFileSync(temp,JSON.stringify(Object.fromEntries(blocked)),{flag:'wx',mode:0o600})
+      renameSync(temp,file)
+      metrics.persistError=false
+    }catch{
+      metrics.persistError=true
+      try{unlinkSync(temp)}catch{}
+    }
+  }
+  const cooling=url=>{
+    const denial=blocked.get(hostKey(url))
+    if(denial?.until>Date.now())return {status:denial.status,wait:denial.until-Date.now()}
+  }
   async function read({url,offset=0,length=16000,render:allowRender=false,ocr=false,tables=false,page:start}, parent) {
     if (start!==undefined && (!Number.isSafeInteger(start)||start<1)) throw Error('Invalid page')
     if (!Number.isSafeInteger(offset)||offset<0||!Number.isInteger(length)||length<1||length>100000)
@@ -115,9 +153,8 @@ export function createReader(deps, get=request, processor=null) {
     if(documents.has(key))metrics.hits++
     else if(pending.has(key))metrics.merged++
     const item=documents.get(key)??await shared(pending,key,4,signal,async signal=>{
-      const host=new URL(target).hostname
-      const denial=blocked.get(host)
-      if(denial?.until>Date.now())throw Object.assign(Error('Host cooldown'),{status:denial.status,wait:denial.until-Date.now()})
+      const denial=cooling(target)
+      if(denial)throw Object.assign(Error('Host cooldown'),denial)
       let page
       try{
         page=pdfs.get(target)?.page
@@ -132,10 +169,7 @@ export function createReader(deps, get=request, processor=null) {
         if(signal.aborted)throw e
         metrics.failed++
         failures[e.status?'http':Object.hasOwn(failures,e.phase)?e.phase:'other']++
-        if([401,403,429].includes(e.status)||e.wait>0){
-          if(blocked.size>=128)blocked.delete(blocked.keys().next().value)
-          blocked.set(host,{status:e.status,until:Date.now()+Math.max(900000,e.wait||0)})
-        }
+        if([401,403,429].includes(e.status)||e.wait>0)remember(hostKey(target),e)
         throw e
       }
       const processPage=async (image,office)=>{
@@ -189,6 +223,7 @@ export function createReader(deps, get=request, processor=null) {
       fetchedAt:item.fetchedAt,digest:item.digest,
       nextOffset:next<item.content.length?next:null,incomplete:!!item.incomplete,sparse:!!item.sparse}
   }
+  read.cooling=cooling
   read.stats=()=>({...metrics,failures:{...failures},pending:pending.size,hostsCooling:[...blocked.values()].filter(x=>x.until>Date.now()).length})
   return read
 }

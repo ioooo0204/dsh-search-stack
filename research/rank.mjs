@@ -2,9 +2,17 @@ import { cleanUrl } from './network.mjs'
 import { seeds, collections } from './catalog.mjs'
 
 const topics = new Set(seeds.filter(s=>!s.collection).map(s => s.topic))
-const directories=collections.flatMap(([topic,,alias])=>[topic,alias].filter(Boolean).map(name=>({
-  topic,pattern:new RegExp(/[a-z]/.test(name)?'\\b'+name.replaceAll(' ','\\s+')+'\\b':name,'iu')
+const directories=collections.flatMap(([topic,path,alias])=>[topic,alias].filter(Boolean).map(name=>({
+  topic,host:path.split('/')[0].replace(/^www\./,''),pattern:new RegExp(/^[a-z ]+$/.test(name)?'\\b'+name.replaceAll(' ','\\s+')+'\\b':name,'iu')
 })))
+// A host hint guides one discovery source. It never becomes a synthetic search result.
+const sourceHints=[
+  [/\bwwf\b|世界自然基金会/i,'panda.org'],[/JR東日本|东日本旅客铁道/i,'jreast.co.jp'],
+  [/联合国教科文组织/i,'unesco.org'],[/国際連合|联合国官网/,'un.org'],
+  [/美国国家航空航天局/i,'nasa.gov'],[/欧盟委员会|European Commission/i,'ec.europa.eu'],
+  [/世界贸易组织|\bWTO\b/i,'wto.org'],[/国际货币基金组织|\bIMF\b/i,'imf.org'],
+  [/国际能源署|\bIEA\b/i,'iea.org'],[/国际电信联盟|\bITU\b/i,'itu.int']
+]
 const aliases = { node: 'node.js', nodejs:'node.js', postgres:'postgresql', k8s:'kubernetes', golang:'go',
   'vue.js':'vue', vuejs:'vue', 'react.js':'react', 'csharp':'c#', 'dotnet':'c#', 'typescript':'typescript' }
 const bilingual = {
@@ -49,6 +57,13 @@ function translate(text){
   return [...found]
 }
 const noise = new Set('how to a an the is in on of and or for with are from what why when where which does do it my please docs documentation official reference guide book'.split(' '))
+const gitHeadings=new Map([
+  ['stash',/stashing|贮藏|儲藏|作業の隠しかた|スタッシュ/],['rebase',/rebas|变基|衍合|リベース/],
+  ['reset',/reset|重置|リセット/],['merge',/merg|合并|マージ/],['branch',/branch|分支|ブランチ/],
+  ['log',/commit history|提交历史|コミット履歴/],['tag',/tagging|打标签|タグ/],
+  ['submodule',/submodule|子模块|サブモジュール/],['bisect',/debugging|调试|デバッグ/],
+  ['remote',/remote|远程|リモート/],['commit',/recording changes|记录每次更新|変更の記録/]
+])
 const words = text => text.toLowerCase().match(/[\p{Script=Latin}0-9]+(?:[._-][\p{Script=Latin}0-9]+)*#?|\p{Script=Han}+|[\p{Script=Katakana}ー]+|[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Arabic}\p{Script=Hangul}\p{Script=Devanagari}\p{M}]+/gu) ?? []
 const stem = w => /^[a-z]{5,}s$/.test(w) ? w.slice(0,-1) : w
 export function analyze(query, index) {
@@ -59,12 +74,16 @@ export function analyze(query, index) {
     /\p{Script=Greek}/u.test(raw)?'el':'en'
   let remaining=raw
   const institutions=new Set()
-  for(const {topic,pattern} of directories){
-    if(index?.has(topic)&&pattern.test(raw)){
+  const hints=new Set()
+  for(const {topic,pattern,host} of directories){
+    if(!pattern.test(raw))continue
+    hints.add(host)
+    if(index?.has(topic)){
       institutions.add(topic)
       remaining=remaining.replace(pattern,' ')
     }
   }
+  for(const [pattern,host] of sourceHints)if(pattern.test(raw))hints.add(host)
   const tokens = words(remaining.replace(/如何|使用|教程|为什么|怎么|什么|官方|日本語|公式|ドキュメント|ガイド|手册|について/g,' '))
   const subjects = new Set(tokens.map(w => aliases[w] ?? w).filter(w => topics.has(w)))
   for(const topic of institutions)subjects.add(topic)
@@ -85,9 +104,11 @@ export function analyze(query, index) {
   const exact = /["“”]|site:|[+]|https?:/i.test(raw)||/[^\x00-\x7f]/.test(raw)&&!['ja','zh'].includes(lang)
   const part=!exact && /data\s*sheet|数据手册|规格书|芯片|参考设计|データシート/i.test(raw)
     ? raw.match(/\b[a-z]{1,8}[-_]?\d{2,}[a-z0-9_-]*\b/i)?.[0] : undefined
-  const webQuery=part?part+' '+raw.replace(part,'').trim():raw
+  const preferredHost=hints.size===1?[...hints][0]:undefined
+  const focus=!exact&&!part&&preferredHost&&terms.size>0&&!/官网|公式サイト|\bhomepage\b/i.test(raw)
+  const webQuery=part?part+' '+raw.replace(part,'').trim():focus?'site:'+preferredHost+' '+raw:raw
   const site=raw.match(/(?:^|\s)site:([a-z0-9.-]+)(?=\s|\/|$)/i)?.[1]?.toLowerCase().replace(/\.$/,'')
-  return { raw, lang, subjects, institutions, terms: [...terms], translations, rfc, index,site,part,webQuery,
+  return { raw, lang, subjects, institutions, terms: [...terms], translations, rfc, index,site,part,webQuery,preferredHost,
     localQuery: exact ? raw : compact || raw,
     globalQuery: exact || english.length < 2 ? raw : english.join(' ') }
 }
@@ -130,6 +151,7 @@ export function lookupDocs(plan) {
     title:'RFC '+plan.rfc, relevance:100, snippet:'RFC Editor · document identifier' })
   for (const topic of plan.subjects) {
     const records = plan.index.get(topic) ?? []
+    const command=topic==='git'&&gitHeadings.get(plan.raw.match(/\bgit\s+([a-z-]+)\b/i)?.[1].toLowerCase())
     const weights = new Map()
     for (const t of plan.terms.slice(0,32)) {
       if (!/^[\p{Script=Han}]+$/u.test(t)) continue
@@ -160,21 +182,23 @@ export function lookupDocs(plan) {
       const intro=heading.replace(/(?:の基礎|の基本|基础|入门|概述| basics| overview| fundamentals)$/,'')
       const overview=intro!==heading&&plan.terms.length>0&&plan.terms.every(t=>intro.includes(t))
       const score = scoreText(weighted, title, r.path, r.terms.toLowerCase()) + translated + bonus + (overview?3:0) +
+        (command&&command.test(title)?r.lang===plan.lang?15:12:0) +
         (plan.terms.some(t=>/^[\p{Script=Han}]+$/u.test(t) && r.terms.includes(t)) ? 3 : 0) +
         (r.lang===plan.lang&&plan.terms.includes(heading)&&plan.terms.every(t=>heading.includes(t))?6:
           plan.terms.some(t=>title===t || title.endsWith(' '+t)) ? 1 : 0)
       if(plan.institutions.has(topic)){
-        const home=r.url===r.index
+        const home=r.url===r.index&&!r.supplement
         const navigational=!plan.terms.length || /官网|ホームページ|\bhome\s?page\b/i.test(plan.raw)
         const matches=plan.terms.filter(t=>title.includes(t))
         const label=stem(title)
         const equivalent=plan.terms.includes(label) || plan.translations.includes(label)
         const visitor=/利用|来館|参观|入馆|入場|入館/.test(plan.raw)&&/来館案内|利用案内|参观指南|admission|visitor information/i.test(title)
         const specific=plan.terms.some(t=>t.length>=3 && title.includes(t))
+        const direct=r.supplement&&specific
         if(!home && !visitor && !equivalent && ((!matches.length && !plan.translations.some(t=>title.includes(t)) && score<2) ||
           (!specific && plan.terms.length>2 && matches.length<2)))continue
         // One entry point is useful when no child matches. Keep discovery enabled for topical queries.
-        const relevance=home?(navigational?18:3):equivalent?11:visitor?9:Math.min(10,score+2)
+        const relevance=home?(navigational?18:3):equivalent?11:direct?10:visitor?9:Math.min(10,score+2)
         const section=/\/(?:news|blog|events?)[/-]/i.test(r.url)&&!/新闻|资讯|活动|\b(?:news|blog|events?)\b/i.test(plan.raw)
         rows.push({title:r.title,url:r.url,relevance:section?relevance-2:relevance,snippet:topic+' · '+r.lang+' · '+(r.terms.trim().slice(0,155)||r.title)})
         continue
@@ -210,11 +234,13 @@ export function rank(plan, batches, limit) {
       if(plan.part && !searchable.includes(plan.part.toLowerCase()))continue
       if(row.semantic && !plan.subjects.size && plan.terms.length>=2 &&
         !plan.terms.some(t=>searchable.includes(t))&&!plan.translations.some(t=>searchable.includes(t)))continue
-      const official = [...plan.subjects].some(topic => plan.index.get(topic)?.some(r => r.host === host))
+      const preferred=plan.preferredHost&&(host===plan.preferredHost||host.endsWith('.'+plan.preferredHost))
+      const official = preferred||[...plan.subjects].some(topic => plan.index?.get(topic)?.some(r => r.host === host))
       if (!isDoc && !official && !relevance && plan.terms.length >= 2 && !plan.subjects.size &&
           ['mwmbl','so360','bingcn'].includes(engine)) continue
+      const specific=preferred&&plan.terms.length>=2&&new URL(url).pathname!=='/'&&relevance>=5
       const score = isDoc && !row.semantic ? 20 + row.relevance :
-        Math.min(15,relevance) + (official ? 9 : 0) + 5/(position+1) + (row.semantic?row.relevance:0)
+        Math.min(15,relevance) + (official ? 9 : 0) + (specific?12:0) + 5/(position+1) + (row.semantic?row.relevance:0)
       unique.set(key,{url,title,snippet,score,seenIn:[engine],host,...(row.publishedAt?{publishedAt:row.publishedAt}:{}),
         ...(row.submittedAt?{submittedAt:row.submittedAt}:{}),...(row.linkOnly?{linkOnly:true}:{})})
     }

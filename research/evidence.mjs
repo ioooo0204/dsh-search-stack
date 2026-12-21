@@ -8,6 +8,23 @@ function termsOf(query) {
   return [...new Set([...plan.subjects,...plan.terms,...plan.translations])].filter(t=>t.length>1).slice(0,48)
 }
 
+// Keep the best result, then let detailed first-party pages compete with host diversity.
+export function prioritizePages(candidates,query,diverse=false){
+  const plan=analyze(query)
+  const concepts=[...new Set([...plan.terms,...plan.translations])].slice(0,32)
+  for(const [i,c] of candidates.entries()){
+    const {row,u}=c
+    const heading=(row.title??'').toLowerCase()
+    const summary=(row.snippet??'').toLowerCase()
+    const path=u.pathname.replace(/[-_/]/g,' ').toLowerCase()
+    const hits=concepts.reduce((score,t)=>score+(heading.includes(t)?3:path.includes(t)?2:summary.includes(t)?1:0),0)
+    const preferred=plan.preferredHost&&('.'+u.hostname).endsWith('.'+plan.preferredHost)
+    const detail=preferred&&path.trim()&&hits>=3
+    c.priority=(i===0?100:Math.min(hits,12)+(detail?6:0)-i*1.3)-(c.existing?(diverse?150:3):0)
+  }
+  return candidates.sort((a,b)=>b.priority-a.priority)
+}
+
 function contains(text,term,before,after){
   if(!/^[a-z0-9][a-z0-9.-]*$/i.test(term))return text.includes(term)
   for(let i=text.indexOf(term);i>=0;i=text.indexOf(term,i+term.length)){
@@ -94,8 +111,9 @@ function similar(a,b){
 }
 
 export function deepResearch(search,read,budget=33500) {
-  return async ({query,followUp,urls=[],maxPages=4},parent)=>{
+  return async ({query,followUp,urls=[],maxPages=4,diverse},parent)=>{
     analyze(query)
+    if(diverse!==undefined&&typeof diverse!=='boolean')throw Error('Expected boolean diverse')
     if(followUp!==undefined)analyze(followUp)
     if(!Number.isInteger(maxPages)||maxPages<1||maxPages>6||!Array.isArray(urls)||urls.length>maxPages)
       throw Error('Expected 1–6 public pages')
@@ -149,18 +167,32 @@ export function deepResearch(search,read,budget=33500) {
         let u
         try{u=cleanUrl(row.url)}catch{continue}
         if(visited.has(u.href)||blocked.has(u.hostname))continue
+        const denial=!seeds.length&&read.cooling?.(u.href)
+        if(denial){
+          blocked.add(u.hostname)
+          failures.push({url:u.href,reason:denial.status,cooldown:true})
+          continue
+        }
         const existing=citations.some(c=>c.host===u.hostname)||candidates.some(c=>c.u.hostname===u.hostname)
         candidates.push({u,row,existing})
       }
-      candidates.sort((a,b)=>Number(a.existing)-Number(b.existing))
+      if(seeds.length)candidates.sort((a,b)=>Number(a.existing)-Number(b.existing))
+      else prioritizePages(candidates,q,diverse??/交叉验证|多(?:个)?来源|多方核实|多站点|複数の情報源|\b(?:cross[- ]check|independent sources|multiple sources)\b/i.test(q))
       const previous=snapshots.slice()
       while(allowance>0 && visited.size<maxPages){
         parent?.throwIfAborted()
         if(timeout.aborted)break roundsLoop
         const batch=[]
+        let reserved=0
         for(const candidate of candidates){
           const {u}=candidate
-          if(blocked.has(u.hostname)||visited.has(u.href)||batch.some(c=>c.u.hostname===u.hostname))continue
+          if(blocked.has(u.hostname)||visited.has(u.href))continue
+          if(allowance<=reserved)break
+          if(batch.some(c=>c.u.hostname===u.hostname)){
+            // Reserve a slot for a higher-ranked sibling, without parallel same-site requests.
+            if(!seeds.length)reserved++
+            continue
+          }
           batch.push(candidate)
           visited.add(u.href)
           if(--allowance===0||batch.length===3||visited.size===maxPages)break

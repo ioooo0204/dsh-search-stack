@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { analyze, lookupDocs, makeIndex, rank } from './rank.mjs'
 import { request,shared } from './network.mjs'
 import { dashboard } from './dashboard.mjs'
+import { sensitiveQuery } from '../mcp/arxiv-mcp.mjs'
 
 const rich = v => Array.isArray(v) ? v.map(x=>x.value).join('') : String(v ?? '')
 const feeds={
@@ -335,9 +336,9 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
     if(newsHours!==undefined&&(!ids.every(newsSource)||!Number.isInteger(newsHours)||newsHours<1||newsHours>720))
       throw Error('newsHours needs news sources only and an integer from 1 to 720')
     const limit=Math.min(maxResults,20)
-    if(ids.some(id=>id!=='docs') && /(?:\bBearer\s+[\w.-]{12,}|\b(?:password|api[_-]?key|access[_-]?token|secret)\s*[:=]\s*\S+|\b(?:sk-|ghp_|github_pat_)[\w-]{16,}|https?:\/\/[^\s/]+@)/i.test(plan.raw))
+    if(ids.some(id=>id!=='docs') && sensitiveQuery(plan.raw))
       throw Error('Possible credential in public search. Remove it or use docs only.')
-    const key = hash(JSON.stringify(['dated-news',revision,plan.raw,ids,limit,newsHours]))
+    const key = hash(JSON.stringify(['source-focus',revision,plan.raw,ids,limit,newsHours]))
     state.requests++
     const hit=!noCache&&state.cache.find(r=>r.key===key && r.expires>now())
     if (hit) { state.hits++; save(); return {...hit.value,cached:true} }

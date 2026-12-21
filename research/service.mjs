@@ -19,7 +19,7 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
   const processor=worker(root,python)
   const local=join(root,'catalog.local.json')
   const aligned=processor && (resolve(catalog)===resolve(local) || (existsSync(local)&&raw===readFileSync(local,'utf8')))
-  const read=createReader(deps,undefined,processor)
+  const read=createReader(deps,undefined,processor,stateDir)
   const fallbacks={retrieval:0,rerank:0}
   const diagnostics=()=>({builtAt,entries:items.length,reader:read.stats(),fallbacks:{...fallbacks},
     catalogAligned:!!aligned,local:processor?.state()??null})
@@ -43,13 +43,15 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
   }
   async function rerank(plan,rows,signal){
     // Preserve precise local matches. Rerank external results without changing source provenance.
-    const candidates=rows.filter(r=>!r.seenIn.includes('docs'))
+    const eligible=r=>!r.seenIn.includes('docs')&&(!plan.preferredHost||
+      !('.'+new URL(r.url).hostname).endsWith('.'+plan.preferredHost))
+    const candidates=rows.filter(eligible)
     if(candidates.length<2)return
     try {
       const order=await processor.call('rank',{query:plan.raw,docs:candidates.map(r=>r.title+' '+r.snippet)},signal,6000)
       const sorted=candidates.map((row,i)=>({row,score:i*.35+order.indexOf(i)*.65})).sort((a,b)=>a.score-b.score)
       let pos=0
-      for(const [index,row] of rows.entries())if(!row.seenIn.includes('docs'))rows[index]=sorted[pos++].row
+      for(const [index,row] of rows.entries())if(eligible(row))rows[index]=sorted[pos++].row
     } catch {signal?.throwIfAborted();fallbacks.rerank++}
   }
   const engine=createSearch({items,drivers,dir:stateDir,revision:['official',builtAt,!!aligned,!!processor],timeout:6500,rerank:processor?rerank:null,diagnostics})

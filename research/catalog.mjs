@@ -105,8 +105,10 @@ export const collections=[
   ['esp-idf','docs.espressif.com/projects/esp-idf/en/latest/esp32/'],
   ['w3c','www.w3.org/TR/','world wide web consortium'],
   ['unicode','www.unicode.org/','统一码'],
+  ['unicode','www.unicode.org/reports/',null,true],
   ['nist','www.nist.gov/'],
   ['bipm','www.bipm.org/en/','国际计量局'],
+  ['bipm','www.bipm.org/en/measurement-units/si-base-units',null,true],
   ['ietf','www.ietf.org/'],
   ['icann','www.icann.org/'],
   ['nasa','science.nasa.gov/','美国宇航局'],
@@ -146,19 +148,20 @@ export const collections=[
   ['日本気象庁','www.jma.go.jp/jma/index.html','気象庁'],
   ['国立国会図書館','www.ndl.go.jp/'],
   ['東京国立博物館','www.tnm.jp/'],
-  ['jaxa','www.jaxa.jp/','宇宙航空研究開発機構']
+  ['jaxa','www.jaxa.jp/','宇宙航空研究開発機構'],
+  ['jr東日本','www.jreast.co.jp/suica/','东日本旅客铁道']
 ]
 export const seeds = books.flatMap(([topic, pattern, langs = ['en']]) => langs.map(code => ({
   topic, lang: /^(ja|zh)/.test(code) ? code.slice(0,2) : 'en',
   url: pattern.replace('{lang}',code).replace('io//','io/')
-}))).concat(collections.map(([topic,path])=>({topic,url:'https://'+path,
+}))).concat(collections.map(([topic,path,,supplement])=>({topic,url:'https://'+path,...(supplement?{supplement:true}:{}),
   lang:path.includes('.jp/')?'ja':path.includes('.cn/')?'zh':'en',collection:true})))
 
 // The collection index is for durable sections. Dated pages belong to live search.
 export function durable(row){
   if(!row.collection)return row
   if(row.url===row.index){
-    const title=row.title.toLowerCase().includes(row.topic)?row.title:row.topic
+    const title=row.supplement||row.title.toLowerCase().includes(row.topic)?row.title:row.topic
     return {...row,title}
   }
   const path=new URL(row.url).pathname
@@ -190,7 +193,7 @@ export function links(seed, $, base) {
         !/\.html?$/.test(u.pathname) && !u.pathname.startsWith('/ref/') && seed.topic !== 'javascript') return
       u.hash = ''
       if (u.href === base || u.href.length > 450) return
-      const entry = pages.get(u.href) ?? { ...seed, url: u.href, title, terms: '' }
+      const entry = pages.get(u.href) ?? { ...seed, url: u.href, title:title.replace(/^[-–•]\s+/,''), terms: '' }
       if (entry.title !== title && entry.terms.length < 1500) entry.terms += ' ' + title
       pages.set(u.href,entry)
     } catch {}

@@ -1,0 +1,631 @@
+{
+  "baseline": [
+    {
+      "id": "mars",
+      "ms": 8895,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "timeout": false,
+      "failures": [
+        "unavailable"
+      ],
+      "citations": [
+        {
+          "host": "science.nasa.gov",
+          "target": true,
+          "hit": false,
+          "offset": 2700,
+          "hash": "6a985ca64f5497b355f9d82a13d2975df3bb7a8fc46dd65cceb5c4fedf9767ae"
+        },
+        {
+          "host": "www.nasa.gov",
+          "target": true,
+          "hit": false,
+          "offset": 180,
+          "hash": "4fd695a97b77d6eaa3d570adeee54fda52d76713f31afcb2bc976f925475d3f5"
+        }
+      ],
+      "hit": false
+    },
+    {
+      "id": "git",
+      "ms": 1979,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "timeout": false,
+      "failures": [
+        403
+      ],
+      "citations": [
+        {
+          "host": "git-scm.com",
+          "target": true,
+          "hit": false,
+          "offset": 16740,
+          "hash": "2c2834398bd9721916947f6826b70ef57fd054645acaa67779ac9a95f527a80f"
+        },
+        {
+          "host": "lore.kernel.org",
+          "target": false,
+          "hit": false,
+          "offset": 540,
+          "hash": "186d8c8202c30300b27c47c8091d7f2effc950ccc463d07f56ea44fd25bb7cab"
+        }
+      ],
+      "hit": false
+    },
+    {
+      "id": "css",
+      "ms": 1191,
+      "route": "docs=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "developer.mozilla.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "721589a1df6b2de71e3ca9311a3baa6ce4e37f54a397afd50986a29f299d6548"
+        },
+        {
+          "host": "developer.mozilla.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "0c6a683d566c22e5625756d7afd125fadd852d1a4e06f58dc6bc474fd2e617b2"
+        },
+        {
+          "host": "developer.mozilla.org",
+          "target": true,
+          "hit": true,
+          "offset": 6300,
+          "hash": "f9aa1842f471ca6443185a8fc0261dd92e2cf03b7c853468c1e446b96e2d6174"
+        }
+      ],
+      "hit": true
+    },
+    {
+      "id": "nature",
+      "ms": 3595,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "pandaswise.com",
+          "target": false,
+          "hit": false,
+          "offset": 3240,
+          "hash": "6b6c5efdc12eb4bc3f7897778c2b16a1c124803d7e44697267d59651a985235f"
+        },
+        {
+          "host": "www.nationalgeographic.com",
+          "target": false,
+          "hit": false,
+          "offset": 180,
+          "hash": "a618ab0d391f8aa077991848a909e1006eaa4cd838ee41b27e471bda2e22ca97"
+        },
+        {
+          "host": "wenku.so.com",
+          "target": false,
+          "hit": false,
+          "offset": 0,
+          "hash": "b8089cd533d91ac4c1b90e68aef1ce4a2febd3f3d0f6fb5e1e6b3ef15ad5dfba"
+        }
+      ],
+      "hit": false
+    },
+    {
+      "id": "time",
+      "ms": 9869,
+      "route": "docs=nonempty, mwmbl=timeout, bingcn=nonempty",
+      "timeout": false,
+      "failures": [
+        "unavailable",
+        403
+      ],
+      "citations": [
+        {
+          "host": "www.bipm.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "3e87a62bee430fbc8cc3d0aa35e652194c76a3d0ab4e8e60cba158574347e2b8"
+        }
+      ],
+      "hit": false
+    },
+    {
+      "id": "island",
+      "ms": 3553,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=blocked",
+      "timeout": false,
+      "failures": [
+        403,
+        403,
+        403
+      ],
+      "citations": [],
+      "hit": false
+    },
+    {
+      "id": "python",
+      "ms": 1487,
+      "route": "docs=nonempty, mwmbl=empty, bingcn=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "docs.python.org",
+          "target": true,
+          "hit": true,
+          "offset": 27540,
+          "hash": "1470f33edf6ba489fb6058808520dd5f597466633aa2c185eded7fa5345e9aee"
+        },
+        {
+          "host": "www.python.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "d03adffd8e11ecbf53f11f3aec7ee102b2e2283109838c46b586ed4d55525c6a"
+        },
+        {
+          "host": "www.w3schools.com",
+          "target": false,
+          "hit": false,
+          "offset": 49680,
+          "hash": "ecd443496c93806e1cd53db8cc4beaba8afc3fb5eed6059e09fe62a03c478f9d"
+        }
+      ],
+      "hit": true
+    },
+    {
+      "id": "books",
+      "ms": 8367,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "timeout": false,
+      "failures": [
+        "unavailable"
+      ],
+      "citations": [
+        {
+          "host": "www.gutenberg.org",
+          "target": true,
+          "hit": true,
+          "offset": 900,
+          "hash": "5a10a7a71d5ae497d3bd82e27d899e8f6ac060f08bdd3932b8b03ae0fd1a5cab"
+        },
+        {
+          "host": "bookwyrm.social",
+          "target": false,
+          "hit": false,
+          "offset": 2880,
+          "hash": "8ff1e355a2200759da5457db37ce22e949d1acf0e67a7c991b12accd09dad9cf"
+        }
+      ],
+      "hit": true
+    },
+    {
+      "id": "museum",
+      "ms": 8429,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown",
+      "timeout": false,
+      "failures": [
+        "unavailable",
+        "unavailable",
+        403
+      ],
+      "citations": [],
+      "hit": false
+    },
+    {
+      "id": "rail",
+      "ms": 1966,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown",
+      "timeout": false,
+      "failures": [
+        403,
+        403
+      ],
+      "citations": [
+        {
+          "host": "www.eki-net.com",
+          "target": false,
+          "hit": false,
+          "offset": 0,
+          "hash": "e9a0c26483688fe35b605e0f7b4977a790784001f229ce5d883b439140b07d23"
+        }
+      ],
+      "hit": false
+    },
+    {
+      "id": "unicode",
+      "ms": 1757,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "timeout": false,
+      "failures": [
+        403,
+        403
+      ],
+      "citations": [
+        {
+          "host": "www.unicode.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "5af0acc6d12d71bc9f27136fdd33efba0ad008241b0036c2f2f0fc75835caeb3"
+        }
+      ],
+      "hit": false
+    },
+    {
+      "id": "rust",
+      "ms": 252,
+      "route": "docs=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "doc.rust-lang.org",
+          "target": true,
+          "hit": false,
+          "offset": 540,
+          "hash": "c4bbbca0ce77ef37cd01c625e282ae493e75fcaeb43d9ceba45ae8b6db7f65c6"
+        },
+        {
+          "host": "doc.rust-lang.org",
+          "target": true,
+          "hit": true,
+          "offset": 6300,
+          "hash": "5f761eeecb115e9d22ad2cd25193c3a2a6a78e1b7eaaea6e0e01b7ef9378b85a"
+        },
+        {
+          "host": "doc.rust-lang.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "9069569ea78cf7bb67b9190e07cc5e0e1f94c23cbf3e39c32acd3a865ec52149"
+        }
+      ],
+      "hit": true
+    }
+  ],
+  "candidate": [
+    {
+      "id": "mars",
+      "ms": 1709,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "science.nasa.gov",
+          "target": true,
+          "hit": true,
+          "offset": 2340,
+          "hash": "9eb518861e26d3c0a887b33be6063c2f5cc83c77eaad69c064147b90e50bb08d"
+        },
+        {
+          "host": "science.nasa.gov",
+          "target": true,
+          "hit": true,
+          "offset": 0,
+          "hash": "b705283e17efbab83bf1b5c528a0e79c7718971ff3243ce68b384838644ed337"
+        },
+        {
+          "host": "science.nasa.gov",
+          "target": true,
+          "hit": false,
+          "offset": 540,
+          "hash": "0c22bc1ca71a5caa3dc31f67daaf09b0796ea567fc2a8c70a4b8e51e1a1d2211"
+        }
+      ],
+      "failedHosts": [],
+      "hit": true
+    },
+    {
+      "id": "git",
+      "ms": 1929,
+      "route": "docs=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "git-scm.com",
+          "target": true,
+          "hit": false,
+          "offset": 16200,
+          "hash": "097e31097e91f2b1eb0f0659e8d33da12fed566625c764558963c2d12be609c6"
+        },
+        {
+          "host": "git-scm.com",
+          "target": true,
+          "hit": true,
+          "offset": 17280,
+          "hash": "ef5c62aba530cdfeb1e8463c0afb1e7c18ecf7788c96a83bbb0bcb7231aefc82"
+        },
+        {
+          "host": "git-scm.com",
+          "target": true,
+          "hit": false,
+          "offset": 16380,
+          "hash": "a003f28b221a985695ff07abb57d66cd5b085fb5d4d3ee33e6f37e3f6425319b"
+        }
+      ],
+      "failedHosts": [],
+      "hit": true
+    },
+    {
+      "id": "css",
+      "ms": 919,
+      "route": "docs=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "developer.mozilla.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "721589a1df6b2de71e3ca9311a3baa6ce4e37f54a397afd50986a29f299d6548"
+        },
+        {
+          "host": "developer.mozilla.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "0c6a683d566c22e5625756d7afd125fadd852d1a4e06f58dc6bc474fd2e617b2"
+        },
+        {
+          "host": "developer.mozilla.org",
+          "target": true,
+          "hit": true,
+          "offset": 6300,
+          "hash": "f9aa1842f471ca6443185a8fc0261dd92e2cf03b7c853468c1e446b96e2d6174"
+        }
+      ],
+      "failedHosts": [],
+      "hit": true
+    },
+    {
+      "id": "nature",
+      "ms": 8309,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=blocked",
+      "timeout": false,
+      "failures": [
+        403,
+        "unavailable"
+      ],
+      "citations": [
+        {
+          "host": "www.nationalgeographic.com",
+          "target": false,
+          "hit": false,
+          "offset": 180,
+          "hash": "a618ab0d391f8aa077991848a909e1006eaa4cd838ee41b27e471bda2e22ca97"
+        }
+      ],
+      "failedHosts": [
+        "wwf.panda.org",
+        "www.theglobalist.com"
+      ],
+      "hit": false
+    },
+    {
+      "id": "time",
+      "ms": 5596,
+      "route": "docs=nonempty, mwmbl=timeout, bingcn=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "www.bipm.org",
+          "target": true,
+          "hit": true,
+          "offset": 0,
+          "hash": "60c9d8cec459053ad0ccab85dfd8045b227050d55021fe57b5f5a7281c26b786"
+        },
+        {
+          "host": "www.bipm.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "3e87a62bee430fbc8cc3d0aa35e652194c76a3d0ab4e8e60cba158574347e2b8"
+        },
+        {
+          "host": "www.bipm.org",
+          "target": true,
+          "hit": false,
+          "offset": 180,
+          "hash": "0adef9cdd0ec831ee371f032b53a315ec43aa7cc16a2ee6fbebbf0ab008eed39"
+        }
+      ],
+      "failedHosts": [],
+      "hit": true
+    },
+    {
+      "id": "island",
+      "ms": 1606,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown",
+      "timeout": false,
+      "failures": [
+        403,
+        403,
+        403
+      ],
+      "citations": [],
+      "failedHosts": [
+        "whc.unesco.org",
+        "www.nationalgeographic.com",
+        "www.britannica.com"
+      ],
+      "hit": false
+    },
+    {
+      "id": "python",
+      "ms": 1484,
+      "route": "docs=nonempty, mwmbl=empty, bingcn=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "docs.python.org",
+          "target": true,
+          "hit": true,
+          "offset": 27540,
+          "hash": "1470f33edf6ba489fb6058808520dd5f597466633aa2c185eded7fa5345e9aee"
+        },
+        {
+          "host": "www.python.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "d03adffd8e11ecbf53f11f3aec7ee102b2e2283109838c46b586ed4d55525c6a"
+        },
+        {
+          "host": "docs.python.org",
+          "target": true,
+          "hit": false,
+          "offset": 13680,
+          "hash": "d2fef906d72ac52fb300f7658507fb86a36fce93a39ebf21fb51b05f7cb139ac"
+        }
+      ],
+      "failedHosts": [],
+      "hit": true
+    },
+    {
+      "id": "books",
+      "ms": 8361,
+      "route": "docs=nonempty, mwmbl=nonempty, bingcn=nonempty",
+      "timeout": false,
+      "failures": [
+        403,
+        "unavailable"
+      ],
+      "citations": [
+        {
+          "host": "www.gutenberg.org",
+          "target": true,
+          "hit": true,
+          "offset": 900,
+          "hash": "5a10a7a71d5ae497d3bd82e27d899e8f6ac060f08bdd3932b8b03ae0fd1a5cab"
+        }
+      ],
+      "failedHosts": [
+        "bookmate.com",
+        "www.blurb.com"
+      ],
+      "hit": true
+    },
+    {
+      "id": "museum",
+      "ms": 8535,
+      "route": "mwmbl=nonempty, bingcn=nonempty, so360=cooldown",
+      "timeout": false,
+      "failures": [
+        "unavailable",
+        "unavailable",
+        403
+      ],
+      "citations": [],
+      "failedHosts": [
+        "en.wikipedia.org",
+        "kottke.org",
+        "www.lurklurk.org"
+      ],
+      "hit": false
+    },
+    {
+      "id": "rail",
+      "ms": 3869,
+      "route": "docs=nonempty, mwmbl=timeout, bingcn=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "www.jreast.co.jp",
+          "target": true,
+          "hit": true,
+          "offset": 0,
+          "hash": "401ff8c21c4246a4b471d0063fc1fe7cd6a6107daaec917daf7b591149ed6aec"
+        },
+        {
+          "host": "www.jreast.co.jp",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "6e96d618b29c89b19514662b4bdc56fd4a9f2c37d010503bfc6d5a2371382e52"
+        },
+        {
+          "host": "www.jreast.co.jp",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "a1e4a267b02fe65fd69857bf94289ac4a125c0d7b0b931f585b77112ff8dba60"
+        }
+      ],
+      "failedHosts": [],
+      "hit": true
+    },
+    {
+      "id": "unicode",
+      "ms": 3748,
+      "route": "docs=nonempty, mwmbl=timeout, bingcn=nonempty",
+      "timeout": false,
+      "failures": [
+        "no matching passage"
+      ],
+      "citations": [
+        {
+          "host": "www.unicode.org",
+          "target": true,
+          "hit": true,
+          "offset": 54360,
+          "hash": "04b7b57a65e13ee61b413119bc86e2d7ef545883aef301a76b4a7a13dd5dc08b"
+        },
+        {
+          "host": "home.unicode.org",
+          "target": true,
+          "hit": false,
+          "offset": 1440,
+          "hash": "f0c0a40756f9c43ff2d692a288e21e0f6b45be25a37fb149cc4ef3ced97027cb"
+        }
+      ],
+      "failedHosts": [
+        "www.unicode.org"
+      ],
+      "hit": true
+    },
+    {
+      "id": "rust",
+      "ms": 247,
+      "route": "docs=nonempty",
+      "timeout": false,
+      "failures": [],
+      "citations": [
+        {
+          "host": "doc.rust-lang.org",
+          "target": true,
+          "hit": false,
+          "offset": 540,
+          "hash": "c4bbbca0ce77ef37cd01c625e282ae493e75fcaeb43d9ceba45ae8b6db7f65c6"
+        },
+        {
+          "host": "doc.rust-lang.org",
+          "target": true,
+          "hit": true,
+          "offset": 6300,
+          "hash": "5f761eeecb115e9d22ad2cd25193c3a2a6a78e1b7eaaea6e0e01b7ef9378b85a"
+        },
+        {
+          "host": "doc.rust-lang.org",
+          "target": true,
+          "hit": false,
+          "offset": 0,
+          "hash": "9069569ea78cf7bb67b9190e07cc5e0e1f94c23cbf3e39c32acd3a865ec52149"
+        }
+      ],
+      "failedHosts": [],
+      "hit": true
+    }
+  ]
+}

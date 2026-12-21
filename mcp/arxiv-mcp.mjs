@@ -43,6 +43,19 @@ const TOOLS = [
 ];
 
 class ToolError extends Error {}
+
+// Shared with Local Research. Reject likely secrets before queuing or caching a public query.
+export function sensitiveQuery(input) {
+  const normalized = input.normalize("NFKC");
+  const decoded = normalized.replace(/%([a-f0-9]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+  return [normalized, decoded].some(text =>
+    /\bbearer\s+[\w.+/=-]{12,}|\bbasic\s+(?!authentication\b)[a-z0-9+/]{12,}={0,2}\b/i.test(text) ||
+    /\b(?:password|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|private[_-]?key|authorization)["']?\s*[:=]\s*["']?\S+/i.test(text) ||
+    /[?&](?:x-amz-signature|x-goog-signature|signature|sig|token|auth|key|sessionid)=[^&\s]{6,}/i.test(text) ||
+    /\b(?:sk-|gh[pousr]_|github_pat_|glpat-|xox[baprs]-)[\w-]{16,}|https?:\/\/[^\s/]+@/i.test(text) ||
+    /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|(?:密码|密钥|令牌)\s*[:=]\s*\S+/.test(text)
+  );
+}
 const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 function check(ok, message) {
@@ -74,6 +87,7 @@ function buildParams(tool, args) {
     "Expected a single category such as cs.LG.");
   check(Number.isInteger(maxResults) && maxResults >= 1 && maxResults <= 50, "maxResults must be an integer between 1 and 50.");
   check(Number.isInteger(start) && start >= 0 && start + maxResults <= 30000, "Invalid start or page outside the first 30000 results.");
+  check(!sensitiveQuery(query), "Possible credential in public search. Remove it before searching.");
   const words = query.trim();
   const term = field + ":" + (field !== "all" && /\s/.test(words) && !words.includes('"') ? '"' + words + '"' : words);
   return new URLSearchParams({

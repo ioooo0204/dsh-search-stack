@@ -48,7 +48,8 @@ export async function apply(ctx) {
       ocr:{type:'boolean',description:'Local OCR for public images or scans'},tables:{type:'boolean',description:'Extract ruled PDF tables'},
       page:{type:'number',description:'1-based starting PDF page for a four-page window'}},api.read)
   tool('research_compare','Compare public sources with quoted passages. Optional followUp query and up to six trusted public URLs. URLs constrain all reading. Do not treat overlap as factual verification.',
-    {query:required,followUp:{type:'string'},urls:{type:'array',items:{type:'string'}},maxPages:{type:'number'}},api.deep)
+    {query:required,followUp:{type:'string'},urls:{type:'array',items:{type:'string'}},maxPages:{type:'number'},
+      diverse:{type:'boolean',description:'Prioritize distinct hosts in discovery. Host diversity does not guarantee independent evidence.'}},api.deep)
   tool('research_library','Private local full-text and vector index. Use find with query. Only at explicit user request, remember a public URL or forget a previously saved URL.',
     {action:required,query:{type:'string'},url:{type:'string'}},api.library)
   tool('research_status','Local source availability, cached count and timings. No network.',{},api.stats)

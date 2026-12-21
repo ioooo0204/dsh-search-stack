@@ -18,7 +18,7 @@ function requireClosedLibrary(root){
 
 export function preserveData(current,stage){
   requireClosedLibrary(current)
-  for(const file of ['reading.sqlite','dashboard.html','state.json']){
+  for(const file of ['reading.sqlite','dashboard.html','state.json','reader-cooldown.json']){
     const old=join(current,'data',file)
     if(existsSync(old))copyFileSync(old,join(stage,'data',file))
   }
