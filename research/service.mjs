@@ -35,7 +35,8 @@ export async function service({root,profile,catalog=join(root,'catalog.local.jso
         if(!row || seen.has(row.url) || score < (plan.subjects.size ? 0.77 : 0.84))continue
         seen.add(row.url)
         exact.push({title:row.title,url:row.url,snippet:row.topic+' · '+row.lang+' · '+row.terms.slice(0,140),
-          semantic:true,relevance:Math.max(1,(score-.76)*35)})
+          semantic:true,...(row.linkOnly?{linkOnly:true,snippet:'仅目录链接，正文未验证 · '+row.terms.slice(0,140)}:{}),
+          relevance:Math.max(1,(score-.76)*35)})
       }
     } catch { signal?.throwIfAborted();fallbacks.retrieval++ }
     return exact

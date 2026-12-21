@@ -83,7 +83,7 @@ export function sampleHealth(history,result) {
   if(!result.ok)today.failed++
   return rows
 }
-export async function probe(ctx,result,changed) {
+export async function probe(ctx,result) {
   if(!result.ok)return
   const signal=AbortSignal.timeout(5000)
   const timeout=new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}))
@@ -95,12 +95,10 @@ export async function probe(ctx,result,changed) {
     result.ok=result.checks.tools=false
     return
   }
-  if(changed){
-    try{
-      const out=await Promise.race([ctx.web.search({query:'RFC 9110',engines:['docs'],maxResults:1},signal),timeout])
-      if(out.sources[0]?.url!=='https://www.rfc-editor.org/rfc/rfc9110.html')throw Error()
-    }catch{result.ok=result.checks.search=false}
-  }
+  try{
+    const out=await Promise.race([ctx.web.search({query:'RFC 9110',engines:['docs'],maxResults:1,noCache:true},signal),timeout])
+    if(out.sources[0]?.url!=='https://www.rfc-editor.org/rfc/rfc9110.html')throw Error()
+  }catch{result.ok=result.checks.search=false}
 }
 
 export function monitor(ctx) {
@@ -115,7 +113,7 @@ export function monitor(ctx) {
       result=observe(ctx,root)
       const baseline=JSON.parse(readFileSync(join(root,'data/install.json'),'utf8')).host
       if(result.ok && result.host!==verifiedHost){
-        await probe(ctx,result,result.host!==baseline)
+        await probe(ctx,result)
         if(result.ok)verifiedHost=result.host
       }
       if(result.host && result.host!==baseline && result.host!==lastNotice){

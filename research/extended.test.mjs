@@ -48,22 +48,22 @@ test('missing host interfaces have actionable names',()=>{
   assert.throws(()=>requireInterfaces({web:{},tools:{}}),/web.registerSearchProvider.*tools.register/)
 })
 
-test('version drift probes local search and rejects incompatible output',async()=>{
+test('every startup probes local search without a warm result cache and rejects incompatible output',async()=>{
   const report=()=>({ok:true,checks:{tools:true,search:true}})
   const ctx={tools:{get:()=>({execute:()=>({content:'{"entries":200}'})})},web:{
-    search:({engines})=>engines.join()==='docs'?{sources:[{url:'https://www.rfc-editor.org/rfc/rfc9110.html'}]}:null
+    search:({engines,noCache})=>noCache&&engines.join()==='docs'?{sources:[{url:'https://www.rfc-editor.org/rfc/rfc9110.html'}]}:null
   }}
   const good=report()
-  await probe(ctx,good,true)
+  await probe(ctx,good)
   assert.equal(good.ok,true)
   ctx.web.search=()=>({sources:[]})
   const bad=report()
-  await probe(ctx,bad,true)
+  await probe(ctx,bad)
   assert.equal(bad.ok,false)
   assert.equal(bad.checks.search,false)
   ctx.tools.get=()=>({execute:()=>({content:'invalid'})})
   const broken=report()
-  await probe(ctx,broken,false)
+  await probe(ctx,broken)
   assert.equal(broken.checks.tools,false)
 })
 

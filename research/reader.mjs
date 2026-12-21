@@ -3,10 +3,29 @@ import { createHash } from 'node:crypto'
 
 export function extract(load, html, base) {
   const $ = load(html)
-  const title = $('title').first().text().trim().slice(0,200)
-  $('script,style,svg,noscript,template,nav,aside,footer,form,iframe,[hidden],[aria-hidden=true]').remove()
-  const main = $('article,main,[role=main]').first()
-  const root = main.length ? main : $('body')
+  const title = $('head > title').first().text().trim().slice(0,200)
+  $('script,style,noscript,template,nav,aside,footer,form,iframe,[hidden],[aria-hidden=true]').remove()
+  $('[style]').each((_,node)=>{
+    if(/(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:!important\s*)?(?:;|$)/i.test($(node).attr('style')))
+      $(node).remove()
+  })
+  const main = $('main,[role=main]').first()
+  const articles=$('article').filter((_,node)=>!$(node).parents('article').length)
+  const root = main.length ? main : articles.length ? articles : $('body')
+  // Assign plain text through the DOM so decoded markup in alt labels stays literal.
+  root.find('img,svg,math').each((_,node)=>{
+    const el=$(node)
+    let label
+    if(node.name==='math'){
+      label=el.attr('alttext')||el.find('annotation[encoding="application/x-tex"]').first().text()
+      if(!label){el.find('annotation,annotation-xml').remove();return}
+    }else if(node.name==='svg'){
+      label=el.attr('aria-label')||el.children('title').first().text()||el.children('desc').first().text()
+    }else label=el.attr('alt')??el.attr('aria-label')
+    label=label?.trim().slice(0,1500)
+    if(!label){el.remove();return}
+    el.replaceWith($('<span>').text(node.name==='math'?label:' [Image: '+label+'] '))
+  })
   root.find('br').replaceWith('\n')
   root.find('a[href]').each((_,node)=>{
     try {
@@ -14,9 +33,9 @@ export function extract(load, html, base) {
       if (!new URL(href).search && href !== base && href.length<250) $(node).append(' ('+href+')')
     } catch {}
   })
-  root.find('p,li,h1,h2,h3,h4,h5,h6,section,tr,div,pre').each((_,node)=>{$(node).before('\n').after('\n')})
+  root.find('p,li,dt,dd,blockquote,figcaption,h1,h2,h3,h4,h5,h6,section,tr,div,pre').each((_,node)=>{$(node).before('\n').after('\n')})
   root.find('td,th').append(' | ')
-  const content = root.text().replace(/\r/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n\s*\n/g,'\n\n').trim()
+  const content = root.toArray().map(node=>$(node).text()).join('\n\n').replace(/\r/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n\s*\n/g,'\n\n').trim()
   return {content:[title,content].filter(Boolean).join('\n\n'), sparse:content.length<150 && /<script\b/i.test(html)}
 }
 
@@ -80,7 +99,8 @@ export function createReader(deps, get=request, processor=null) {
   const documents=new Map()
   const pdfs=new Map()
   const pending=new Map(),blocked=new Map()
-  const metrics={reads:0,hits:0,merged:0,downloads:0,failed:0,bytes:0}
+  const failures={dns:0,connect:0,tls:0,headers:0,body:0,http:0,other:0}
+  const metrics={reads:0,hits:0,merged:0,downloads:0,failed:0,bytes:0,recovered:0}
   async function read({url,offset=0,length=16000,render:allowRender=false,ocr=false,tables=false,page:start}, parent) {
     if (start!==undefined && (!Number.isSafeInteger(start)||start<1)) throw Error('Invalid page')
     if (!Number.isSafeInteger(offset)||offset<0||!Number.isInteger(length)||length<1||length>100000)
@@ -104,11 +124,14 @@ export function createReader(deps, get=request, processor=null) {
         if(!page){
           metrics.downloads++
           page=await get(target,signal,12_000_000)
+          if(page.attempts>1)metrics.recovered++
           metrics.bytes+=page.bytes.length
         }
       }
       catch(e){
+        if(signal.aborted)throw e
         metrics.failed++
+        failures[e.status?'http':Object.hasOwn(failures,e.phase)?e.phase:'other']++
         if([401,403,429].includes(e.status)||e.wait>0){
           if(blocked.size>=128)blocked.delete(blocked.keys().next().value)
           blocked.set(host,{status:e.status,until:Date.now()+Math.max(900000,e.wait||0)})
@@ -166,6 +189,6 @@ export function createReader(deps, get=request, processor=null) {
       fetchedAt:item.fetchedAt,digest:item.digest,
       nextOffset:next<item.content.length?next:null,incomplete:!!item.incomplete,sparse:!!item.sparse}
   }
-  read.stats=()=>({...metrics,pending:pending.size,hostsCooling:[...blocked.values()].filter(x=>x.until>Date.now()).length})
+  read.stats=()=>({...metrics,failures:{...failures},pending:pending.size,hostsCooling:[...blocked.values()].filter(x=>x.until>Date.now()).length})
   return read
 }

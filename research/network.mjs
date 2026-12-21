@@ -84,7 +84,28 @@ export function cleanUrl(input) {
   return url
 }
 
-// Resolve once per hop. Pin the connection to the checked address, retaining TLS SNI.
+// Let Node advance only during TCP establishment. No replay after TLS or HTTP starts.
+export function pinnedConnection(host,records){
+  if(!records.length||records.some(({address,family})=>isIP(address)!==family||!publicIP(address)))
+    throw Error('blocked address')
+  const seen=new Set()
+  const ips=[]
+  for(const {address,family} of records){
+    if(seen.has(address)||ips.filter(ip=>ip.family===family).length>=3)continue
+    seen.add(address)
+    ips.push({address,family})
+  }
+  return {
+    agent:false,autoSelectFamily:true,autoSelectFamilyAttemptTimeout:450,
+    lookup(name,opts,cb){
+      if(name!==host)return cb(Error('unexpected host'))
+      if(opts.all)return cb(null,ips.map(ip=>({...ip})))
+      cb(null,ips[0].address,ips[0].family)
+    }
+  }
+}
+
+// Resolve once per hop. Pin the connection to checked addresses, retaining TLS SNI.
 export async function request(input, signal, limit = 3_000_000, hops = 3) {
   const url = cleanUrl(input)
   signal.throwIfAborted()
@@ -92,16 +113,30 @@ export async function request(input, signal, limit = 3_000_000, hops = 3) {
     const cancel=()=>reject(signal.reason)
     signal.addEventListener('abort',cancel,{once:true})
     lookup(url.hostname,{all:true,order:'ipv4first'}).then(resolve,reject).finally(()=>signal.removeEventListener('abort',cancel))
+  }).catch(error=>{
+    if(signal.aborted)throw signal.reason
+    throw Object.assign(error,{phase:'dns'})
   })
-  if (!ips.length || ips.some(ip => !publicIP(ip.address))) throw Error('blocked address')
+  const options=pinnedConnection(url.hostname,ips)
   signal.throwIfAborted()
+  let attempts=0,phase='connect'
   const res = await new Promise((resolve, reject) => {
-    const { address, family } = ips[0]
     const transport = url.protocol === 'https:' ? https : http
-    transport.get(url, { signal, agent: false, family, autoSelectFamily: false,
-      lookup: (_host, _opts, cb) => cb(null, address, family),
+    const req=transport.get(url, { signal, ...options,
       headers: { 'user-agent': 'DSH-Local-Research/1.0', accept: '*/*', 'accept-encoding': 'gzip, deflate, br' }
-    }, resolve).on('error', reject)
+    }, resolve)
+    const guard=setTimeout(()=>req.destroy(Object.assign(Error('Connection timeout'),{code:'ETIMEDOUT'})),8000)
+    guard.unref()
+    req.once('close',()=>clearTimeout(guard))
+    req.once('socket',socket=>{
+      socket.on('connectionAttempt',()=>attempts++)
+      socket.once('connect',()=>{
+        phase=url.protocol==='https:'?'tls':'headers'
+        if(phase==='headers')clearTimeout(guard)
+        attempts=socket.autoSelectFamilyAttemptedAddresses?.length||attempts
+      })
+      socket.once('secureConnect',()=>{clearTimeout(guard);phase='headers'})
+    }).on('error',error=>reject(Object.assign(error,{phase})))
   })
   const status = res.statusCode
   const type = res.headers['content-type'] ?? ''
@@ -119,10 +154,10 @@ export async function request(input, signal, limit = 3_000_000, hops = 3) {
     throw Object.assign(Error('HTTP ' + status), { status, wait: Number.isFinite(wait) ? wait : 0 })
   }
   if (Number(res.headers['content-length']) > limit) { res.destroy(); throw Error('too large') }
-  const bytes = await readBody(res,limit,signal)
+  const bytes = await readBody(res,limit,signal).catch(error=>{throw Object.assign(error,{phase:'body'})})
   let decoded
   const text = () => decoded??=decodeText(bytes,type)
   if (/html/i.test(type) && /<title[^>]*>[^<]*(?:captcha|just a moment|access denied|安全验证|验证中心|sign in|人机验证)/i.test(text().slice(0, 32768)))
     throw Object.assign(Error('challenge'), { status: 403 })
-  return { bytes, type, url: url.href, text, fetchedAt:new Date().toISOString() }
+  return { bytes, type, url: url.href, text, attempts:Math.max(1,attempts), fetchedAt:new Date().toISOString() }
 }

@@ -1,0 +1,122 @@
+[
+  {
+    "url": "https://example.com/",
+    "ok": true,
+    "ms": 735,
+    "total": 172
+  },
+  {
+    "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "ok": true,
+    "ms": 1407,
+    "total": 484703
+  },
+  {
+    "url": "https://docs.python.org/3/tutorial/controlflow.html",
+    "ok": true,
+    "ms": 276,
+    "total": 38886
+  },
+  {
+    "url": "https://git-scm.com/docs/git-status",
+    "ok": true,
+    "ms": 583,
+    "total": 29216
+  },
+  {
+    "url": "https://kubernetes.io/docs/concepts/overview/",
+    "ok": true,
+    "ms": 362,
+    "total": 10591
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/tutorial.html",
+    "ok": true,
+    "ms": 1047,
+    "total": 7220
+  },
+  {
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+    "ok": true,
+    "ms": 280,
+    "total": 15098
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch01-00-getting-started.html",
+    "ok": true,
+    "ms": 78,
+    "total": 333
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/objects.html",
+    "ok": true,
+    "ms": 682,
+    "total": 34992
+  },
+  {
+    "url": "https://nodejs.org/api/path.html",
+    "ok": true,
+    "ms": 563,
+    "total": 18284
+  },
+  {
+    "url": "https://react.dev/learn",
+    "ok": true,
+    "ms": 280,
+    "total": 15664
+  },
+  {
+    "url": "https://numpy.org/doc/stable/user/absolute_beginners.html",
+    "ok": true,
+    "ms": 577,
+    "total": 50077
+  },
+  {
+    "url": "https://pandas.pydata.org/docs/user_guide/10min.html",
+    "ok": true,
+    "ms": 626,
+    "total": 40828
+  },
+  {
+    "url": "https://nginx.org/en/docs/beginners_guide.html",
+    "ok": true,
+    "ms": 888,
+    "total": 13342
+  },
+  {
+    "url": "https://docs.kernel.org/admin-guide/index.html",
+    "ok": true,
+    "ms": 325,
+    "total": 9208
+  },
+  {
+    "url": "https://www.w3.org/TR/WCAG22/",
+    "ok": true,
+    "ms": 1046,
+    "total": 149758
+  },
+  {
+    "url": "https://curl.se/docs/manpage.html",
+    "ok": true,
+    "ms": 361,
+    "total": 271552
+  },
+  {
+    "url": "https://cmake.org/cmake/help/latest/manual/cmake.1.html",
+    "ok": true,
+    "ms": 1154,
+    "total": 73761
+  },
+  {
+    "url": "https://info.arxiv.org/help/api/basics.html",
+    "ok": true,
+    "ms": 959,
+    "total": 13289
+  },
+  {
+    "url": "https://vuejs.org/guide/essentials/reactivity-fundamentals.html",
+    "ok": true,
+    "ms": 251,
+    "total": 17986
+  }
+]

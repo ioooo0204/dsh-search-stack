@@ -32,7 +32,8 @@ export function dashboard(info) {
   <p>来源均正常时，有结果 ${n(recent.ok)} 次，全部返回空 ${n(recent.empty)} 次，过滤后无可用链接 ${n(recent.filtered)} 次。</p>`:''}
   ${reader?`<h2>当前进程 · 本地模型${status}</h2>
   <p>目录 ${n(info.entries)} 条 · 语义召回降级 ${n(info.fallbacks?.retrieval)} 次 · 重排降级 ${n(info.fallbacks?.rerank)} 次</p>
-  <p>读取 ${n(reader.reads)} 次 · 缓存命中 ${n(reader.hits)} 次 · 合并 ${n(reader.merged)} 次 · 下载失败 ${n(reader.failed)} 次 · 冷却中 ${n(reader.hostsCooling)} 个站点</p>`:''}
+  <p>读取 ${n(reader.reads)} 次 · 缓存命中 ${n(reader.hits)} 次 · 合并 ${n(reader.merged)} 次 · 下载失败 ${n(reader.failed)} 次 · 冷却中 ${n(reader.hostsCooling)} 个站点</p>
+  <p>备用地址连接成功 ${n(reader.recovered)} 次。失败阶段分布为 DNS ${n(reader.failures?.dns)}、TCP ${n(reader.failures?.connect)}、TLS ${n(reader.failures?.tls)}、响应头 ${n(reader.failures?.headers)}、正文 ${n(reader.failures?.body)}、HTTP 状态或访问限制 ${n(reader.failures?.http)}、其他 ${n(reader.failures?.other)}。</p>`:''}
   <h2>来源明细</h2>
   <main><table><thead><tr><th>来源</th><th>调用</th><th>有结果</th><th>空</th><th>错误</th><th>非空比例</th><th>均耗时</th><th>最近状态</th></tr></thead>
   <tbody>${rows}</tbody></table>${rows?'':'等待首次查询'}</main>

@@ -181,7 +181,8 @@ export function lookupDocs(plan) {
       }
       if (score < 1 || (r.lang !== plan.lang && r.lang !== 'en')) continue
       rows.push({ title:section?r.title+' · '+section:r.title, url:r.url, relevance:score + (r.lang === plan.lang ? 5 : 0),
-        snippet: topic + ' · ' + r.lang + ' · ' + (r.terms.trim().slice(0,155) || r.title) })
+        ...(r.linkOnly?{linkOnly:true}:{}),
+        snippet: topic + ' · ' + r.lang + (r.linkOnly?' · 仅目录链接，正文未验证':'') + ' · ' + (r.terms.trim().slice(0,155) || r.title) })
     }
   }
   return rows.sort((a,b) => b.relevance-a.relevance || a.url.length-b.url.length).slice(0,12)
@@ -215,7 +216,7 @@ export function rank(plan, batches, limit) {
       const score = isDoc && !row.semantic ? 20 + row.relevance :
         Math.min(15,relevance) + (official ? 9 : 0) + 5/(position+1) + (row.semantic?row.relevance:0)
       unique.set(key,{url,title,snippet,score,seenIn:[engine],host,...(row.publishedAt?{publishedAt:row.publishedAt}:{}),
-        ...(row.submittedAt?{submittedAt:row.submittedAt}:{})})
+        ...(row.submittedAt?{submittedAt:row.submittedAt}:{}),...(row.linkOnly?{linkOnly:true}:{})})
     }
   }
   const pool = [...unique.values()]

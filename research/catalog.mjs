@@ -197,11 +197,45 @@ export function links(seed, $, base) {
   })
   return [...pages.values()].filter(r=>!seed.collection||durable({...r,index:base})).slice(0,seed.collection?240:2500)
 }
+// Manually checked public links from https://www.sqlite.org/docs.html and its
+// reference pages. These describe destinations only, never downloaded bodies.
+const sqliteIndex='https://www.sqlite.org/docs.html'
+const sqliteLinks=[
+  ['cli','Command line shell','sqlite3 命令行 交互终端'],
+  ['datatype3','Column data types and affinity','数据类型 类型亲和性'],
+  ['foreignkeys','Foreign keys and constraints','外键 约束 参照完整性'],
+  ['queryplanner','Query planning and indexes','查询规划 索引 排序'],
+  ['queryplanner-ng','Next-generation query planner','新一代查询规划器 NGQP'],
+  ['optoverview','SQL optimizer techniques','优化器 查询优化'],
+  ['partialindex','Partial indexes','部分索引 条件索引'],
+  ['json1','JSON operators and functions','JSON 数据处理'],
+  ['lang_datefunc','Date and time expressions','日期 时间函数'],
+  ['fts5','Full text search with FTS5','全文检索 分词'],
+  ['inmemorydb','In-memory databases','内存数据库'],
+  ['wal','Write-ahead logging (WAL)','预写日志 检查点 checkpoint'],
+  ['threadsafe','Thread safety modes','多线程 线程安全'],
+  ['isolation','Transaction isolation','事务隔离 并发'],
+  ['backup','Online backup interface','在线备份'],
+  ['fileformat2','Database file layout','文件格式 页结构'],
+  ['limits','Resource limits','容量限制'],
+  ['rescode','Error and result codes','错误码 返回值']
+]
+
+export function withReferenceLinks(items){
+  if(items.some(r=>r.topic==='sqlite'&&!r.linkOnly&&r.index===sqliteIndex))return items
+  const seen=new Set(items.filter(r=>r.topic==='sqlite').map(r=>new URL(r.url).pathname))
+  const links=sqliteLinks.filter(([slug])=>!seen.has('/'+slug+'.html')).map(([slug,title,terms])=>({
+    topic:'sqlite',index:sqliteIndex,url:new URL(slug+'.html',sqliteIndex).href,lang:'en',
+    title,terms,linkOnly:true
+  }))
+  return items.concat(links)
+}
+
 export async function build(output, load, get = request,selected) {
   let previous = []
   try { previous = JSON.parse(await readFile(output,'utf8')).items } catch (e) { if (e.code !== 'ENOENT') throw e }
   const groups = Map.groupBy(seeds.filter(s => (!selected||selected.has(s.topic))&&
-    (!previous.some(r => r.index === s.url) || process.argv.includes('--refresh'))), s => new URL(s.url).hostname)
+    (!previous.some(r => r.index === s.url&&!r.linkOnly) || process.argv.includes('--refresh'))), s => new URL(s.url).hostname)
   const queue = [...groups.values()]
   const records = new Map()
   async function worker() {
@@ -212,11 +246,11 @@ export async function build(output, load, get = request,selected) {
           const page = await get(seed.url, AbortSignal.timeout(10000), 6_000_000)
           const rows = links(seed, load(page.text()), page.url)
           console.log(seed.topic, seed.lang, rows.length)
-        if (rows.length >= Math.max(1,previous.filter(r=>r.index===seed.url).length*0.65))
-          records.set(seed.url, rows.map(r => ({ ...r, index: seed.url })))
+          if (rows.length >= Math.max(1,previous.filter(r=>r.index===seed.url).length*0.65))
+            records.set(seed.url, rows.map(r => ({ ...r, index: seed.url })))
         } catch (e) {
-          console.log(seed.topic, seed.lang, e.status ?? 'unavailable')
-          if (e.status === 429 || e.status === 403 || e.status === 401) break
+          console.log(seed.topic, seed.lang, e.status ?? e.phase ?? 'unavailable')
+          if ([429,403,401].includes(e.status)||e.wait>0||['connect','tls','dns'].includes(e.phase)) break
         }
         if (group.length > 1) await new Promise(done => setTimeout(done,1100))
       }
@@ -224,7 +258,8 @@ export async function build(output, load, get = request,selected) {
   }
   await Promise.all(Array.from({ length: 4 }, worker))
   if (!records.size && !previous.length) throw Error('No indexes refreshed')
-  const items = seeds.flatMap(s => records.get(s.url) ?? previous.filter(row => row.index === s.url)).map(durable).filter(Boolean)
+  const merged = seeds.flatMap(s => records.get(s.url) ?? previous.filter(row => row.index === s.url)).map(durable).filter(Boolean)
+  const items=(!selected||selected.has('sqlite'))?withReferenceLinks(merged):merged
   const tmp=output+'.'+randomUUID()+'.tmp'
   await writeFile(tmp, JSON.stringify({ builtAt: new Date().toISOString(), items }),{flag:'wx'})
   await rename(tmp,output)
