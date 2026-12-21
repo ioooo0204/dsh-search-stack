@@ -10,28 +10,46 @@ import { sensitiveQuery } from '../mcp/arxiv-mcp.mjs'
 const rich = v => Array.isArray(v) ? v.map(x=>x.value).join('') : String(v ?? '')
 const feeds={
   npr:'https://feeds.npr.org/1001/rss.xml',
+  cbsworld:'https://www.cbsnews.com/latest/rss/world',
+  arstech:'https://feeds.arstechnica.com/arstechnica/index',
+  sciencedaily:'https://www.sciencedaily.com/rss/top/science.xml',
+  yahoojp:'https://news.yahoo.co.jp/rss/topics/top-picks.xml',
+  itmedia:'https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml',
+  cnfinance:'https://www.chinanews.com.cn/rss/finance.xml',
+  cnsports:'https://www.chinanews.com.cn/rss/sports.xml',
+  cndomestic:'https://www.chinanews.com.cn/rss/china.xml',
+  cnsociety:'https://www.chinanews.com.cn/rss/society.xml',
   cnworld:'https://www.chinanews.com.cn/rss/world.xml',
   chinanews:'https://www.chinanews.com.cn/rss/scroll-news.xml',
   ithome:'https://www.ithome.com/rss/',
   oschina:'https://www.oschina.net/news/rss',
   people:'https://www.people.com.cn/rss/politics.xml'
 }
+const feedHosts={npr:'npr.org',arstech:'arstechnica.com',itmedia:'itmedia.co.jp'}
 export const platforms = ['github','npm','wikipedia','hn','stackoverflow','pypi','huggingface','crossref','arxiv','openalex','crates','news','europepmc',...Object.keys(feeds)]
 export const engines = ['docs','mwmbl','so360','bingcn', ...platforms]
 const doi=/^(?:doi:\s*|https?:\/\/doi\.org\/)?(10\.\d{4,9}\/[-._;()/:a-z0-9]+)$/i
 const crate=/^cargo\s+(?:add|install)\s+([a-z0-9_-]+)$/i
 
 const newsTopics=[
-  ['人工智能','ai','artificial intelligence'],['芯片','chip','chips','semiconductor','半导体'],
+  ['人工智能','ai','artificial intelligence','人工知能'],['芯片','chip','chips','semiconductor','半导体','半導体'],
   ['航天','spaceflight','nasa'],['气候','climate'],['能源','energy'],['经济','economy'],
   ['地震','earthquake'],['台风','typhoon'],['机器人','robotics','robot'],['选举','election'],
-  ['日本','japan'],['中国','china'],['美国','united states'],['欧洲','europe'],['印度','india']
+  ['日本','japan'],['中国','china'],['美国','united states'],['欧洲','europe'],['印度','india'],
+  ['科技','technology','tech','テクノロジー'],['科学','science'],['体育','sports','スポーツ']
 ]
+const newsWords=/最新消息|今日热点|今天|今日|昨日|昨天|最新|新闻|快讯|资讯|热点|消息|本周|今週|近期|过去24小时|過去24時間|ニュース|\b(?:latest|today|yesterday|recent|news|this week|past 24 hours)\b/gi
+const newsSubject=query=>query.replace(/\bhacker news\b/gi,' ').replace(newsWords,' ').replace(/\s+/g,' ').trim()
+  .replace(/[?？。!！]+$/g,'').trim().replace(/^(?:(?:on|about|for)\s+|[的の]\s*)|(?:\s*[的の])$/gi,'').trim()
 export function feedTerms(query,id) {
-  const stripped=query.replace(/最新消息|今日热点|今天|今日|最新|新闻|快讯|资讯|热点|消息|本周|近期|过去24小时|\b(?:latest|today|recent|news|this week|past 24 hours)\b/gi,' ')
-    .replace(/国际|全球|世界(?!杯|卫生|银行|经济论坛)|\bworld\b(?!\s+cup)/gi,id==='cnworld'||id==='npr'?' ':'$&')
-    .replace(/科技/g,id==='ithome' || id==='oschina'?' ':'科技').trim()
+  const stripped=newsSubject(query)
+    .replace(/国际|全球|世界(?!杯|卫生|银行|经济论坛)|\bworld\b(?!\s+cup)/gi,['cnworld','npr','cbsworld'].includes(id)?' ':'$&')
+    .replace(/科技|テクノロジー|\b(?:tech|technology)\b/gi,s=>['ithome','oschina','arstech','itmedia'].includes(id)?' ':s)
+    .replace(/^(国内|财经|体育|社会|science)$/i,s=>({cndomestic:'国内',cnfinance:'财经',cnsports:'体育',cnsociety:'社会',sciencedaily:'science'})[id]===s.toLowerCase()?' ':s)
+    .trim()
   if(!stripped)return []
+  const topic=newsTopics.find(group=>group.includes(stripped.toLowerCase()))
+  if(topic)return topic.slice()
   const p=analyze(stripped)
   const terms=new Set([...p.subjects,...p.terms,stripped.toLowerCase()])
   for(const group of newsTopics)if(group.some(t=>terms.has(t)))for(const t of group)terms.add(t)
@@ -50,17 +68,23 @@ export function matchesFeed(text,terms){
 }
 
 const newsSource=id=>id==='news'||Object.hasOwn(feeds,id)
+const feedObservations=new WeakMap()
 const day=86400000
 function newsWindow(query,time,hours){
   if(hours!==undefined)return {start:time-hours*3600000,span:hours*3600000}
   const date=new Date(time)
   date.setHours(0,0,0,0)
+  if(/昨天|昨日|\byesterday\b/i.test(query)){
+    const end=+date
+    date.setDate(date.getDate()-1)
+    return {start:+date,end}
+  }
   if(/今日|今天|\btoday\b/i.test(query))return {start:+date}
-  if(/本周|\bthis week\b/i.test(query)){
+  if(/本周|今週|\bthis week\b/i.test(query)){
     date.setDate(date.getDate()-(date.getDay()+6)%7)
     return {start:+date}
   }
-  const span=/过去24小时|最新|快讯|\b(?:latest|past 24 hours)\b/i.test(query)?day:7*day
+  const span=/过去24小时|過去24時間|最新|快讯|\b(?:latest|past 24 hours)\b/i.test(query)?day:7*day
   return {start:time-span,span}
 }
 
@@ -72,24 +96,32 @@ function newsTime(row){
     const utc=Date.parse(value)
     return Number.isFinite(utc)&&new Date(utc).toISOString().startsWith(value)?midnight:NaN
   }
-  return /\d{4}/.test(value)&&/\d\d:\d\d/.test(value)?Date.parse(value):NaN
+  if(!/\d{4}/.test(value)||!/\d\d:\d\d/.test(value))return NaN
+  const iso=value.match(/^(\d{4}-\d\d-\d\d)[T ]/)
+  if(iso&&!Number.isFinite(newsTime({publishedAt:iso[1]})))return NaN
+  return Date.parse(value)
 }
 
 function filterNews(parts,window,time){
-  const excluded={old:0,unknown:0,future:0}
+  const excluded={old:0,unknown:0,future:0,...(window.end?{newer:0}:{})}
+  const observed=[]
   for(const part of parts){
     if(!newsSource(part.id))continue
+    const range=feedObservations.get(part.rows)
+    if(range)observed.push({source:part.id,...range})
     part.rows=part.rows.filter(row=>{
       const stamp=newsTime(row)
       if(!Number.isFinite(stamp))excluded.unknown++
       else if(stamp>time)excluded.future++
+      else if(window.end!==undefined&&stamp>=window.end)excluded.newer++
       else if(stamp<window.start)excluded.old++
       else return true
       return false
     }).sort((a,b)=>newsTime(b)-newsTime(a)).slice(0,12)
     if(!part.rows.length&&part.state==='nonempty')part.state='filtered'
   }
-  return {since:new Date(window.start).toISOString(),excluded}
+  return {since:new Date(window.start).toISOString(),...(window.end?{before:new Date(window.end).toISOString()}:{}),excluded,
+    ...(observed.length?{observed}: {})}
 }
 
 export function sources(load, arxiv, get = request) {
@@ -97,11 +129,11 @@ export function sources(load, arxiv, get = request) {
   const text = x => load(String(x ?? '')).text().trim()
   const rss = Object.fromEntries(Object.entries(feeds).map(([id,url])=>{
     const pending=new Map()
-    let expires=0,items=[]
+    let expires=0,items=[],observed
     async function refresh(signal){
         const response=await get(url,signal)
         const $=load(response.text(),{xml:true})
-        const domain=id==='npr'?'npr.org':new URL(url).hostname.replace(/^www\./,'')
+        const domain=feedHosts[id]??new URL(url).hostname.replace(/^www\./,'')
         items=$('item').slice(0,250).toArray().flatMap(el=>{
           const node=$(el)
           try {
@@ -112,12 +144,17 @@ export function sources(load, arxiv, get = request) {
           }catch{return []}
         })
         if(!items.length)throw Error('No feed items')
+        const times=items.map(newsTime).filter(t=>Number.isFinite(t)&&t<=Date.now())
+        observed=times.length?{dated:times.length,oldest:new Date(Math.min(...times)).toISOString(),
+          newest:new Date(Math.max(...times)).toISOString()}:{dated:0}
         expires=Date.now()+300000
     }
     return [id,async(p,signal)=>{
       if(Date.now()>=expires)await shared(pending,url,1,signal,refresh)
       const terms=feedTerms(p.raw,id)
-      return items.filter(r=>matchesFeed(r.title+' '+r.snippet,terms))
+      const matches=items.filter(r=>matchesFeed(r.title+' '+r.snippet,terms))
+      feedObservations.set(matches,observed)
+      return matches
     }]
   }))
   return {
@@ -183,7 +220,7 @@ export function sources(load, arxiv, get = request) {
       return data.crates.map(r=>({url:'https://crates.io/crates/'+encodeURIComponent(r.id),title:r.name,snippet:r.description}))
     },
     async news(p,signal){
-      const query=p.raw.replace(/\b(?:latest|today|news|this week|past 24 hours)\b|最新消息|新闻/gi,' ').trim()
+        const query=newsSubject(p.raw)
       const data=await json('https://hn.algolia.com/api/v1/search_by_date?'+new URLSearchParams({query,tags:'story',hitsPerPage:'12'}),signal)
       return data.hits.map(r=>({url:r.url||'https://news.ycombinator.com/item?id='+r.objectID,title:r.title,submittedAt:r.created_at,snippet:'HN submission '+r.created_at}))
     },
@@ -267,10 +304,21 @@ export function choose(p) {
   if (/^npm (?:i |install )?[@\w./-]+$/i.test(p.raw)) return ['npm']
   if (/\bgithub\b|开源仓库/i.test(p.raw)) return ['github','mwmbl']
   if (/\b(?:paper|papers|doi)\b|论文|論文/i.test(p.raw)) return ['crossref','arxiv','openalex']
-  if(/(?:国际|全球|世界(?!杯|卫生|银行|经济论坛)).*(?:新闻|快讯|资讯|最新消息)/.test(p.raw))return ['cnworld','npr']
-  if (/新闻|资讯|最新消息|今日热点|快讯/.test(p.raw))
-    return /开源|科技|软件|互联网|芯片|数码|\bAI\b/i.test(p.raw)?['ithome','oschina','chinanews']:['chinanews','people','ithome']
-  if (/^(?:(?:latest|today)\s+)?news\b|\b(?:latest|today)\s+news\b/i.test(p.raw)) return ['npr','news']
+  if(/ニュース/.test(p.raw))return /テクノロジー|半導体|人工知能|\b(?:ai|it)\b/i.test(p.raw)?['itmedia','yahoojp']:['yahoojp']
+  if(/(?:国际|全球|世界(?!杯|卫生|银行|经济论坛)).*(?:新闻|快讯|资讯|最新消息)/.test(p.raw))return ['cnworld','npr','cbsworld']
+  if (/新闻|资讯|最新消息|今日热点|快讯/.test(p.raw)){
+    if(/财经|金融|经济|股市/.test(p.raw))return ['cnfinance']
+    if(/体育|足球|篮球|世界杯/.test(p.raw))return ['cnsports']
+    if(/国内/.test(p.raw))return ['cndomestic']
+    if(/社会/.test(p.raw))return ['cnsociety']
+    return /开源|科技|软件|互联网|芯片|数码|人工智能|\bAI\b/i.test(p.raw)?['ithome','oschina','chinanews']:['chinanews','ithome']
+  }
+  if(/\bnews\b/i.test(p.raw)&&!/\b(?:news (?:api|aggregator|feed|app|website|site|reader|rss|dataset|documentation)|fake news|news\.|https?:\/\/)/i.test(p.raw)){
+    if(/\bhacker news\b/i.test(p.raw))return ['news']
+    if(/\b(?:ai|tech|technology|software|python|chips?|semiconductor|linux|robotics)\b/i.test(p.raw))return ['arstech','news','npr']
+    if(/\b(?:science|nasa|spaceflight|climate|energy)\b/i.test(p.raw))return ['sciencedaily','npr','cbsworld']
+    return ['npr','cbsworld']
+  }
   if (/\bhugging\s*face\b/i.test(p.raw)) return ['huggingface','mwmbl']
   if (p.subjects.size || p.rfc || /官方文档|技术手册|\bdocumentation\b/i.test(p.raw)) return ['docs','mwmbl','bingcn']
   return ['mwmbl','bingcn','so360']
@@ -372,7 +420,7 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
     const limit=Math.min(maxResults,20)
     if(ids.some(id=>id!=='docs') && sensitiveQuery(plan.raw))
       throw Error('Possible credential in public search. Remove it or use docs only.')
-    const key = hash(JSON.stringify([abstracts?'abstracts':openAccess?'open-access':'source-focus',revision,plan.raw,ids,limit,newsHours]))
+    const key = hash(JSON.stringify([hasNews?'news-calendar':abstracts?'abstracts':openAccess?'open-access':'source-focus',revision,plan.raw,ids,limit,newsHours]))
     state.requests++
     const hit=!noCache&&state.cache.find(r=>r.key===key && r.expires>now())
     if (hit) { state.hits++; save(); return {...hit.value,cached:true} }
@@ -384,7 +432,10 @@ export function createSearch({ items=[], drivers, dir, now=Date.now, timeout=450
       const window=hasNews?newsWindow(plan.raw,time,newsHours):null
       const freshness=hasNews?filterNews(parts,window,time):null
       const onlyNews=ids.every(newsSource)
-      const result = rank(plan,parts.map(r=>[r.id,r.rows]),onlyNews?36:rerank?Math.max(limit,10):limit)
+      // When a story appears in both feeds, prefer the publisher's timestamp over HN submission.
+      const batches=parts.map(r=>[r.id,r.rows])
+      if(onlyNews)batches.sort(([a],[b])=>Number(a==='news')-Number(b==='news'))
+      const result = rank(plan,batches,onlyNews?36:rerank?Math.max(limit,10):limit)
       if(onlyNews)result.sources.sort((a,b)=>newsTime(b)-newsTime(a))
       else if(rerank)await rerank(plan,result.sources,signal)
       if(hasNews)result.newsWindow=freshness

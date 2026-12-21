@@ -1,0 +1,678 @@
+{
+  "asOf": "2026-12-21T05:15:10.687Z",
+  "results": [
+    {
+      "id": "people",
+      "installed": {
+        "outcome": "filtered",
+        "count": 0,
+        "invalid": 0,
+        "ordered": true,
+        "newest": null,
+        "excluded": {
+          "old": 100,
+          "unknown": 0,
+          "future": 0
+        }
+      },
+      "candidate": {
+        "outcome": "filtered",
+        "count": 0,
+        "invalid": 0,
+        "ordered": true,
+        "newest": null,
+        "excluded": {
+          "old": 100,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "ithome",
+      "installed": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T05:03:58.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      },
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T05:03:58.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "chinanews",
+      "installed": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T05:06:59.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      },
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T05:06:59.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "oschina",
+      "installed": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T04:25:08.000Z",
+        "excluded": {
+          "old": 2,
+          "unknown": 0,
+          "future": 0
+        }
+      },
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T04:25:08.000Z",
+        "excluded": {
+          "old": 2,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "news",
+      "installed": {
+        "outcome": "ok",
+        "count": 11,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T00:30:04.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      },
+      "candidate": {
+        "outcome": "ok",
+        "count": 11,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T00:30:04.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "cnworld",
+      "installed": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T04:27:38.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      },
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T04:27:38.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "npr",
+      "installed": {
+        "outcome": "ok",
+        "count": 10,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T00:08:55.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      },
+      "candidate": {
+        "outcome": "ok",
+        "count": 10,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T00:08:55.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "cbsworld",
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T00:31:33.000Z",
+        "excluded": {
+          "old": 1,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "itmedia",
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T04:33:25.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "yahoojp",
+      "candidate": {
+        "outcome": "ok",
+        "count": 8,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T05:05:29.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "arstech",
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-20T12:05:36.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "sciencedaily",
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-19T04:11:40.000Z",
+        "excluded": {
+          "old": 27,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "cnfinance",
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T05:06:59.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "cndomestic",
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T04:22:06.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "cnsports",
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T03:26:18.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    },
+    {
+      "id": "cnsociety",
+      "candidate": {
+        "outcome": "ok",
+        "count": 12,
+        "invalid": 0,
+        "ordered": true,
+        "newest": "2026-12-21T04:49:07.000Z",
+        "excluded": {
+          "old": 0,
+          "unknown": 0,
+          "future": 0
+        }
+      }
+    }
+  ],
+  "routes": [
+    {
+      "query": "财经新闻",
+      "installed": {
+        "ids": [
+          "chinanews",
+          "people",
+          "ithome"
+        ],
+        "count": 0,
+        "invalid": 0
+      },
+      "candidate": {
+        "ids": [
+          "cnfinance"
+        ],
+        "count": 8,
+        "observed": [
+          {
+            "source": "cnfinance",
+            "dated": 30,
+            "oldest": "2026-12-20T12:58:44.000Z",
+            "newest": "2026-12-21T05:06:59.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    },
+    {
+      "query": "体育新闻",
+      "installed": {
+        "ids": [
+          "chinanews",
+          "people",
+          "ithome"
+        ],
+        "count": 0,
+        "invalid": 0
+      },
+      "candidate": {
+        "ids": [
+          "cnsports"
+        ],
+        "count": 8,
+        "observed": [
+          {
+            "source": "cnsports",
+            "dated": 30,
+            "oldest": "2026-12-19T13:16:34.000Z",
+            "newest": "2026-12-21T03:26:18.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    },
+    {
+      "query": "国内新闻",
+      "installed": {
+        "ids": [
+          "chinanews",
+          "people",
+          "ithome"
+        ],
+        "count": 2,
+        "invalid": 0
+      },
+      "candidate": {
+        "ids": [
+          "cndomestic"
+        ],
+        "count": 8,
+        "observed": [
+          {
+            "source": "cndomestic",
+            "dated": 30,
+            "oldest": "2026-12-20T14:58:57.000Z",
+            "newest": "2026-12-21T04:22:06.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    },
+    {
+      "query": "社会新闻",
+      "installed": {
+        "ids": [
+          "chinanews",
+          "people",
+          "ithome"
+        ],
+        "count": 4,
+        "invalid": 0
+      },
+      "candidate": {
+        "ids": [
+          "cnsociety"
+        ],
+        "count": 8,
+        "observed": [
+          {
+            "source": "cnsociety",
+            "dated": 30,
+            "oldest": "2026-12-20T23:25:23.000Z",
+            "newest": "2026-12-21T04:49:07.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    },
+    {
+      "query": "今日のニュース",
+      "installed": {
+        "ids": [
+          "mwmbl",
+          "bingcn",
+          "so360"
+        ],
+        "skipped": true
+      },
+      "candidate": {
+        "ids": [
+          "yahoojp"
+        ],
+        "count": 8,
+        "observed": [
+          {
+            "source": "yahoojp",
+            "dated": 8,
+            "oldest": "2026-12-21T01:47:04.000Z",
+            "newest": "2026-12-21T05:05:29.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    },
+    {
+      "query": "テクノロジーニュース",
+      "installed": {
+        "ids": [
+          "mwmbl",
+          "bingcn",
+          "so360"
+        ],
+        "skipped": true
+      },
+      "candidate": {
+        "ids": [
+          "itmedia",
+          "yahoojp"
+        ],
+        "count": 8,
+        "observed": [
+          {
+            "source": "itmedia",
+            "dated": 50,
+            "oldest": "2026-12-17T01:57:52.000Z",
+            "newest": "2026-12-21T04:33:25.000Z"
+          },
+          {
+            "source": "yahoojp",
+            "dated": 8,
+            "oldest": "2026-12-21T01:47:04.000Z",
+            "newest": "2026-12-21T05:05:29.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    },
+    {
+      "query": "world news",
+      "installed": {
+        "ids": [
+          "mwmbl",
+          "bingcn",
+          "so360"
+        ],
+        "skipped": true
+      },
+      "candidate": {
+        "ids": [
+          "npr",
+          "cbsworld"
+        ],
+        "count": 8,
+        "observed": [
+          {
+            "source": "npr",
+            "dated": 10,
+            "oldest": "2026-12-20T00:38:41.000Z",
+            "newest": "2026-12-21T00:08:55.000Z"
+          },
+          {
+            "source": "cbsworld",
+            "dated": 30,
+            "oldest": "2026-12-14T00:00:00.000Z",
+            "newest": "2026-12-21T00:31:33.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    },
+    {
+      "query": "science news",
+      "installed": {
+        "ids": [
+          "mwmbl",
+          "bingcn",
+          "so360"
+        ],
+        "skipped": true
+      },
+      "candidate": {
+        "ids": [
+          "sciencedaily",
+          "npr",
+          "cbsworld"
+        ],
+        "count": 8,
+        "observed": [
+          {
+            "source": "sciencedaily",
+            "dated": 60,
+            "oldest": "2026-12-10T01:15:44.000Z",
+            "newest": "2026-12-19T04:11:40.000Z"
+          },
+          {
+            "source": "npr",
+            "dated": 10,
+            "oldest": "2026-12-20T00:38:41.000Z",
+            "newest": "2026-12-21T00:08:55.000Z"
+          },
+          {
+            "source": "cbsworld",
+            "dated": 30,
+            "oldest": "2026-12-14T00:00:00.000Z",
+            "newest": "2026-12-21T00:31:33.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    },
+    {
+      "query": "yesterday news",
+      "installed": {
+        "ids": [
+          "mwmbl",
+          "bingcn",
+          "so360"
+        ],
+        "skipped": true
+      },
+      "candidate": {
+        "ids": [
+          "npr",
+          "cbsworld"
+        ],
+        "count": 8,
+        "observed": [
+          {
+            "source": "npr",
+            "dated": 10,
+            "oldest": "2026-12-20T00:38:41.000Z",
+            "newest": "2026-12-21T00:08:55.000Z"
+          },
+          {
+            "source": "cbsworld",
+            "dated": 30,
+            "oldest": "2026-12-14T00:00:00.000Z",
+            "newest": "2026-12-21T00:31:33.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    },
+    {
+      "query": "昨天的新闻",
+      "installed": {
+        "ids": [
+          "chinanews",
+          "people",
+          "ithome"
+        ],
+        "count": 2,
+        "invalid": 2
+      },
+      "candidate": {
+        "ids": [
+          "chinanews",
+          "ithome"
+        ],
+        "count": 0,
+        "observed": [
+          {
+            "source": "chinanews",
+            "dated": 30,
+            "oldest": "2026-12-21T03:23:22.000Z",
+            "newest": "2026-12-21T05:06:59.000Z"
+          },
+          {
+            "source": "ithome",
+            "dated": 60,
+            "oldest": "2026-12-21T00:05:11.000Z",
+            "newest": "2026-12-21T05:03:58.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    },
+    {
+      "query": "climate news",
+      "installed": {
+        "ids": [
+          "mwmbl",
+          "bingcn",
+          "so360"
+        ],
+        "skipped": true
+      },
+      "candidate": {
+        "ids": [
+          "sciencedaily",
+          "npr",
+          "cbsworld"
+        ],
+        "count": 1,
+        "observed": [
+          {
+            "source": "sciencedaily",
+            "dated": 60,
+            "oldest": "2026-12-10T01:15:44.000Z",
+            "newest": "2026-12-19T04:11:40.000Z"
+          },
+          {
+            "source": "npr",
+            "dated": 10,
+            "oldest": "2026-12-20T00:38:41.000Z",
+            "newest": "2026-12-21T00:08:55.000Z"
+          },
+          {
+            "source": "cbsworld",
+            "dated": 30,
+            "oldest": "2026-12-14T00:00:00.000Z",
+            "newest": "2026-12-21T00:31:33.000Z"
+          }
+        ],
+        "invalid": 0
+      }
+    }
+  ]
+}

@@ -89,7 +89,7 @@ test('runtime accepts bounded monitor history and rejects mismatched or extra fi
 
 test('topic words survive removal of news suffixes',()=>{
   assert.deepEqual(feedTerms('科技新闻','ithome'),[])
-  assert.deepEqual(feedTerms('科技新闻','chinanews'),['科技'])
+  assert.ok(feedTerms('科技新闻','chinanews').includes('科技'))
   assert.deepEqual(feedTerms('Python 最新消息','oschina'),['python'])
   assert.ok(choose(analyze('AI 科技新闻')).includes('ithome'))
   assert.ok(choose(analyze('官方文档')).includes('docs'))

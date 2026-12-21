@@ -10,7 +10,9 @@
 
 需要替代论文来源时可用 `research_compare({query:"coral bleaching temperature",openAccess:true})`。此选项把公开主题词发给 OpenAlex，不能同时指定 urls。仅选择标为开放且未标记撤稿的记录，优先读取 HTTPS PDF 链接，也可使用公开落地页。引用中的 discovery 和 record 标明检索渠道和书目记录。核对实际页面内容后再引用，不能将论文归于无法访问的指定机构。运行 `node research/journey-check.mjs --literature "$HOME\.dsh\profiles\desktop" oa` 可联网复测六个主题。
 
-**新闻时效。** 用 multi_search 查询“国际气候新闻”，或指定 engines 为 ["cnworld","npr"]。六个 RSS 来源在本地过滤近期条目，部分主题支持中英同义词。news 通过 Hacker News 查询，submittedAt 表示投稿时间。纯新闻检索按时间倒序，默认过去七天，“最新”取过去 24 小时，“今天”和“本周”按本机日历从零点或周一零点算起。可设置 newsHours 为 1 至 720 的整数覆盖默认值。RSS 无法保证覆盖所选时段。newsWindow.excluded 统计超期、缺失有效时间和未来记录。混合普通网页时只过滤新闻源。
+**新闻时效。** 用 multi_search 查询“国际气候新闻”、“今日のニュース”或“science news”。15 个 RSS 来源按需下载，在本地匹配主题。部分主题可匹配中英日同义词。普通英文新闻使用 npr、cbsworld。英文科技查询还可能将关键词提交给 Hacker News，指定 engines 为 ["arstech","npr"] 可仅查固定订阅。news 专指 Hacker News，submittedAt 表示投稿时间。纯新闻检索按时间倒序，默认过去七天，“最新”取过去 24 小时，“今天”和“本周”按本机日历从零点或周一零点算起。“昨天”、“昨日”和 yesterday 只取前一个本地日历日，before 为不含的上界。可设置 newsHours 为 1 至 720 的整数覆盖默认值。混合普通网页时只过滤新闻源。
+
+**排查新闻空结果。** newsWindow.observed 列出 RSS 主题匹配前各订阅有效时间的最早值、最新值和条数，未保证区间内完整收录。excluded 统计主题匹配后被排除的条目，包括早于起点、缺少有效时间、未来时间和达到指定上界的记录。中文可指定 cnfinance、cndomestic、cnsports、cnsociety，日文可指定 yahoojp、itmedia，英文科学与技术可指定 sciencedaily、arstech。people 保留为手动来源，近期观测只读到了过期条目。
 
 | 工具 | 用途 |
 |---|---|
